@@ -1,0 +1,27 @@
+# Platinum app + Caddy (automatic HTTPS).
+# Required env: SETUP_TOKEN, IMPORT_TOKEN. Optional: APP_DOMAIN (default app.platinum-kosher.com), SITE_HOSTS.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      - SETUP_TOKEN=${SETUP_TOKEN}
+      - IMPORT_TOKEN=${IMPORT_TOKEN}
+      - SITE_HOSTS=${SITE_HOSTS:-}
+      - TZ_RESTAURANT=America/Cancun
+    volumes:
+      - platinum-data:/data
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${APP_DOMAIN:-app.platinum-kosher.com} --to app:3000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - app
+volumes:
+  platinum-data:
+  caddy-data:

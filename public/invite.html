@@ -1,0 +1,37 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Platinum · Crear contraseña</title><link rel="icon" href="/img/favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Manrope:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#ECEEF1;--surface:#fff;--ink:#161A22;--muted:#5E6573;--line:#D8DCE2;--accent:#94661F;--accent-ink:#fff;--err:#C8473B;--shadow:0 1px 2px rgba(20,24,32,.06),0 4px 16px rgba(20,24,32,.06)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1116;--surface:#171A21;--ink:#E8EAEE;--muted:#9AA1AE;--line:#2A2F3A;--accent:#D7A85C;--accent-ink:#1A1408;--err:#F07A6E;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1116;--surface:#171A21;--ink:#E8EAEE;--muted:#9AA1AE;--line:#2A2F3A;--accent:#D7A85C;--accent-ink:#1A1408;--err:#F07A6E;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif;font-size:15px}
+.card{width:100%;max-width:400px;background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:28px;display:flex;flex-direction:column;gap:14px}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:1.2rem}
+h1{font-family:"Bricolage Grotesque",Manrope,sans-serif;margin:0;font-size:1.5rem}p{margin:0;color:var(--muted)}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.9rem}
+input{font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink)}
+button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button:disabled{opacity:.6}.err{color:var(--err);font-weight:600;min-height:1.2em}
+</style></head><body>
+<form class="card" id="f"><div class="logo">P</div><div id="head"><h1>Cargando…</h1></div><div id="fields"></div><div class="err" id="err"></div></form>
+<script>
+const token=new URLSearchParams(location.search).get('token')||'';const $=s=>document.querySelector(s);let setup=false;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+fetch('/api/invite?token='+encodeURIComponent(token)).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
+  setup=!!d.setup;
+  $('#head').innerHTML=setup?'<h1>Crear la cuenta principal</h1><p>Serás el propietario de Platinum. Luego podrás invitar a tu equipo.</p>'
+    :`<h1>Hola, ${esc(d.name)}</h1><p>Crea tu contraseña para entrar a Platinum con <b>${esc(d.email)}</b>.</p>`;
+  $('#fields').innerHTML=(setup?'<label>Tu nombre<input id="name" required autocomplete="name"></label><label style="margin-top:12px">Correo<input id="email" type="email" required autocomplete="email"></label>':'')
+    +'<label style="margin-top:12px">Contraseña (mínimo 8 caracteres)<input id="pw" type="password" minlength="8" required autocomplete="new-password"></label><label style="margin-top:12px">Repite la contraseña<input id="pw2" type="password" minlength="8" required autocomplete="new-password"></label><button style="width:100%;margin-top:16px">Entrar</button>';
+}).catch(()=>{$('#head').innerHTML='<h1>Enlace no válido</h1><p>Este enlace ya se usó o caducó. Pide uno nuevo a quien te invitó.</p>'});
+$('#f').addEventListener('submit',async e=>{e.preventDefault();const pw=$('#pw').value;
+  if(pw!==$('#pw2').value){$('#err').textContent='Las contraseñas no coinciden.';return}
+  const b={token,password:pw};if(setup){b.name=$('#name').value;b.email=$('#email').value}
+  const btn=$('button');btn.disabled=true;$('#err').textContent='';
+  try{const r=await fetch('/api/invite',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});
+    if(r.ok){location.href='/';return}
+    const j=await r.json().catch(()=>({}));$('#err').textContent=j.error==='short'?'La contraseña es demasiado corta.':j.error==='invalid'?'Revisa el nombre y el correo.':'Este enlace ya no es válido.';
+  }catch(_){$('#err').textContent='Sin conexión. Inténtalo de nuevo.'}
+  btn.disabled=false});
+</script></body></html>

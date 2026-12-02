@@ -1,0 +1,424 @@
+<title>Platinum Kosher Website</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Average&family=Lato:wght@300;400;700;900&family=Heebo:wght@400;500;700&display=swap">
+<style>
+/* Layout: black header + tiled hero (the dining room's star floor tiles), stacked sections, booking as a 4-step card. Single dark look, like the current site. */
+:root{
+  --bg:#0E0E10; --panel:#17171A; --panel-2:#1F1F23; --ink:#F2EEE6; --muted:#A8A39A; --line:#2E2D31;
+  --gold:#C9A86A; --gold-ink:#141109; --ok:#5FC08A; --wa:#25D366;
+  --f-display:"Average",Georgia,"Times New Roman",serif;
+  --f-body:"Lato",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-he:"Heebo","Arial Hebrew",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
+:lang(he) body,html[lang="he"] body{font-family:var(--f-he)}
+html[lang="he"] h1,html[lang="he"] h2,html[lang="he"] .wordmark-sub{font-family:var(--f-he);letter-spacing:0}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+h1,h2,h3{margin:0;text-wrap:balance}
+h1,h2{font-family:var(--f-display);font-weight:400;letter-spacing:.01em}
+h2{font-size:clamp(1.8rem,3.5vw,2.6rem);line-height:1.1}
+h3{font-size:1.05rem}
+p{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.demo{background:var(--gold);color:var(--gold-ink);font-size:.78rem;font-weight:600;text-align:center;padding-block:5px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:#000}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:#000;border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:18px;padding-block:12px}
+.wordmark{text-decoration:none;display:flex;flex-direction:column;line-height:1;flex:none}
+.wordmark b{font-family:var(--f-display);font-weight:400;font-size:1.9rem;letter-spacing:.06em}
+.wordmark-sub{font-family:var(--f-display);font-size:.78rem;color:var(--muted);letter-spacing:.04em;margin-top:2px}
+nav.main{display:flex;gap:4px;margin-inline-start:auto;overflow-x:auto;min-width:0}
+nav.main a{text-decoration:none;padding:8px 10px;border-radius:6px;font-weight:600;font-size:.9rem;white-space:nowrap;color:var(--muted)}
+nav.main a:hover,nav.main a[aria-current="page"]{color:var(--ink)}
+nav.main a[aria-current="page"]{box-shadow:inset 0 -2px 0 var(--gold)}
+.langs{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.langs button{background:none;border:0;padding:6px 9px;font-size:.78rem;font-weight:700;cursor:pointer;color:var(--muted)}
+.langs button[aria-pressed="true"]{background:var(--ink);color:#000}
+
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.18}
+.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(14,14,16,.25),var(--bg) 78%)}
+.hero .wrap{position:relative;z-index:1;padding-block:clamp(64px,11vw,130px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px}
+.eyebrow{font-size:.75rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:700}
+html[lang="he"] .eyebrow{letter-spacing:.05em}
+.hero h1{font-size:clamp(2.3rem,6vw,4.4rem);line-height:1.04;max-width:16ch}
+.hero p{color:var(--muted);max-width:52ch}
+.ctas{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:999px;border:1px solid var(--line);background:transparent;font-weight:700;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+.btn.gold:hover{filter:brightness(1.06)}
+.btn.wa{background:var(--wa);border-color:var(--wa);color:#05210F}
+.btn svg{width:18px;height:18px}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+
+section{padding-block:clamp(48px,7vw,88px);border-bottom:1px solid var(--line)}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,64px);align-items:center}
+.split > *{min-width:0}
+.stack{display:flex;flex-direction:column;gap:14px}
+.muted{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.tile-art{aspect-ratio:4/3;border-radius:16px;border:1px solid var(--line);overflow:hidden;background:var(--panel)}
+.tile-art canvas{width:100%;height:100%;display:block}
+.tile-art img{width:100%;height:100%;object-fit:cover;display:block}
+.hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.42}
+.gallery{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;border-bottom:1px solid var(--line)}
+.gallery img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.item .pic{width:68px;height:68px;border-radius:10px;object-fit:cover;flex:none;background:var(--panel-2)}
+.item .txt{flex:1;min-width:0}
+.wordmark img{height:46px;width:auto;display:block}
+.hours{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-variant-numeric:tabular-nums}
+.hours dt{color:var(--muted)}
+.hours dd{margin:0;font-weight:600}
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}
+.faq summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::after{content:"+";color:var(--gold);font-size:1.2rem;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq details p{margin-top:8px;color:var(--muted);max-width:68ch}
+.kosher{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:4px 12px;font-size:.8rem;font-weight:700}
+
+/* Menu */
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer;color:var(--muted)}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:#000;border-color:var(--ink)}
+.cat-nav{display:flex;gap:6px;overflow-x:auto;padding-block:6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 66px);background:var(--bg);z-index:5}
+.cat-nav a{white-space:nowrap;text-decoration:none;font-size:.85rem;color:var(--muted);padding:6px 10px;border-radius:6px;border:1px solid var(--line)}
+.cat-nav a:hover{color:var(--ink)}
+.mcat{margin-top:34px;scroll-margin-top:130px}
+.mcat h2{font-size:1.8rem;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
+.mcat .note{color:var(--gold);font-size:.85rem;margin-bottom:6px}
+.items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+.item{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px dotted var(--line)}
+.item > div{min-width:0}
+.item b{font-weight:700}
+.item small{display:block;color:var(--muted);font-size:.85rem;line-height:1.45;margin-top:2px}
+.price{font-variant-numeric:tabular-nums;font-weight:700;color:var(--gold);white-space:nowrap}
+.foot-note{margin-top:24px;color:var(--muted);font-size:.8rem}
+
+/* Booking */
+.book{max-width:720px;margin:0 auto}
+.steps{display:flex;gap:6px;margin-bottom:18px}
+.steps i{flex:1;height:4px;border-radius:4px;background:var(--line)}
+.steps i.on{background:var(--gold)}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.choice{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:14px 10px;cursor:pointer;font-weight:700;text-align:center}
+.choice small{display:block;font-weight:500;color:var(--muted);font-size:.75rem}
+.choice[aria-pressed="true"]{border-color:var(--gold);background:rgba(201,168,106,.12);color:var(--gold)}
+.choice:disabled{opacity:.35;cursor:not-allowed}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.days .choice{padding:10px 4px}
+.days .choice b{display:block;font-size:1.2rem;font-family:var(--f-display)}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+.times .choice{padding:10px 4px;font-variant-numeric:tabular-nums}
+.field{display:flex;flex-direction:column;gap:6px}
+.field span{font-size:.85rem;color:var(--muted);font-weight:600}
+input,textarea{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;min-width:0}
+textarea{min-height:80px;resize:vertical}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.summary{display:flex;flex-wrap:wrap;gap:8px}
+.summary span{background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.85rem;font-weight:600}
+.nav-row{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+.err{color:#F08A7E;font-size:.85rem;min-height:1.2em}
+.bubble{background:#1F3B2A;border-radius:12px 12px 2px 12px;padding:10px 12px;white-space:pre-wrap;font-size:.92rem;max-width:44ch}
+.done-icon{width:56px;height:56px;border-radius:50%;background:rgba(95,192,138,.15);color:var(--ok);display:grid;place-items:center;font-size:1.6rem}
+
+footer{padding-block:40px calc(40px + env(safe-area-inset-bottom,0px));color:var(--muted);font-size:.9rem}
+footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+footer h3{color:var(--ink);margin-bottom:8px;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase}
+html[lang="he"] footer h3{letter-spacing:0}
+.float-wa{position:fixed;inset-inline-end:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:50%;background:var(--wa);color:#05210F;display:grid;place-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);z-index:8}
+.float-wa svg{width:28px;height:28px}
+
+@media (max-width:820px){
+  .split,.items,footer .cols{grid-template-columns:1fr}
+  .gallery{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .bar{flex-wrap:wrap;gap:8px 12px}
+  nav.main{order:3;width:100%;margin-inline-start:0}
+  .cat-nav{top:calc(env(safe-area-inset-top,0px) + 108px)}
+  .days{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .grid2{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<header><div class="wrap bar">
+  <a class="wordmark" href="#inicio" aria-label="Platinum"><img src="img/site/logo.png" alt="Platinum Kosher Mediterranean Cuisine"><span class="wordmark-sub" id="wmSub" hidden></span></a>
+  <nav class="main" id="nav"></nav>
+  <div class="langs" role="group" aria-label="Language" id="langs"></div>
+</div></header>
+<main id="page"></main>
+<footer><div class="wrap cols" id="foot"></div></footer>
+<a class="float-wa" id="floatWa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp"></a>
+
+<script>
+(function(){
+"use strict";
+const WA='523221241247', WA_SHOW='+52 322 124 1247';
+const MAPS='https://www.google.com/maps/search/?api=1&query=Google&query_place_id=ChIJXT9ZsNtDTo8RI_7rSvgvGOM';
+const IG='https://www.instagram.com/platinum_kosher/';
+const SLOTS=i=>{const o=[];for(let m=17*60+i*10;m<=22*60;m+=75)o.push(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));return o};
+let TABLES=[['1','in',1,6,0],['2','in',1,6,1],['3','in',1,6,2],['4','in',1,6,3],['5','in',1,6,4],['6','in',1,6,5],['23','out',1,6,0],['24','out',5,8,1],['25','out',5,8,2],['26','out',5,8,3],['27','out',7,10,4],['28','out',7,10,5],['29','out',7,10,6]].map(([id,z,min,max,i])=>({id,z,min,max,slots:SLOTS(i)}));
+const WA_ICON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2-.2-.2-.4-.3z"/></svg>';
+
+const T={
+ es:{demo:'Demo del nuevo sitio · Las reservaciones son simuladas: no se envía ningún dato.',sub:'Cocina mediterránea kosher',
+  nav:{inicio:'Inicio',menu:'Menú',reservar:'Reservar',pedido:'A domicilio'},
+  heroEyebrow:'Kosher · Playa del Carmen',heroTitle:'Porque los grandes momentos empiezan con una gran comida.',heroText:'Parrilla mediterránea kosher a unos pasos de la Quinta Avenida y del mar Caribe.',
+  reserve:'Reservar una mesa',seeMenu:'Ver el menú',
+  resTitle:'Reserva tu mesa',resText:'Una cena romántica, una comida en familia o una noche con amigos: tenemos la mesa perfecta para ti. Reservar con anticipación siempre es buena idea, sobre todo en fines de semana y días festivos.',
+  ordTitle:'Pide a domicilio o para recoger',ordText:'Todos nuestros platillos están disponibles para recoger o a domicilio en Playa del Carmen, Cancún y Tulum. Preparados al momento y empacados con cuidado.',ordBtn:'Pedir por WhatsApp',
+  locTitle:'En el corazón de Playa del Carmen',locText:'A unos pasos de la Quinta Avenida y de la playa, en una de las zonas más animadas de la ciudad.',directions:'Cómo llegar',
+  hoursTitle:'Horario',hours:[['Domingo a jueves','14:00 – 23:00'],['Viernes','11:00 – 15:00'],['Sábado','Cerrado']],
+  kosher:'Certificación KMD · Carne Mehadrin · Pat Israel',
+  faqTitle:'Preguntas frecuentes',faq:[
+   ['¿Qué tipo de comida sirven?','Cocina mediterránea kosher a la parrilla: carnes asadas, guisos de cocción lenta, ensaladas frescas y verduras rostizadas. También tenemos muchas opciones vegetarianas, platos para compartir y favoritos para niños como filetes de pollo y hamburguesas.'],
+   ['¿El restaurante es kosher?','Sí. Nuestra certificación es KMD, carne Mehadrin, Yosef-Pat Israel.'],
+   ['¿Abren en Shabat?','Los sábados por la mañana, de 8:00 a 14:00, solo para llevar y a domicilio. El restaurante permanece cerrado para comer en el lugar durante Shabat.'],
+   ['¿Tienen opciones vegetarianas?','Sí: salmón, falafel, ensaladas con huevo y platillos de verduras frescas o cocinadas, para algo ligero o más completo.'],
+   ['¿Sirven alcohol?','Sí. Vinos, licores, cervezas, cocteles y bebidas sin alcohol.']],
+  waTitle:'¿Una pregunta o una petición especial?',waText:'Escríbenos por WhatsApp, normalmente respondemos en minutos.',waBtn:'Escribir por WhatsApp',waMsg:'Hola, tengo una pregunta, por favor.',
+  menuTabs:{food:'Comida',drinks:'Bebidas',shabat:'Shabat'},menuTitle:'Nuestro menú',loading:'Cargando el menú…',loadErr:'No se pudo cargar el menú. Recarga la página.',
+  b:{title:'Reserva tu mesa',step:'Paso',of:'de',size:'¿Cuántas personas?',people:'personas',zone:'¿Dónde prefieres sentarte?',zin:'Interior',zout:'Terraza',zany:'Sin preferencia',
+   day:'Elige el día',time:'Elige la hora',closed:'Cerrado',none:'No hay mesas disponibles con esta opción. Prueba otro día o zona.',zoneNone:'No hay mesas de este tamaño en esta zona.',
+   details:'Tus datos',name:'Nombre y apellido',phone:'Teléfono (WhatsApp)',email:'Correo (opcional)',notes:'Nota (alergias, cumpleaños, silla para bebé…)',
+   next:'Continuar',back:'Atrás',confirm:'Confirmar la reservación',errName:'Escribe tu nombre.',errPhone:'Escribe un número de WhatsApp válido.',errFull:'Ese horario se acaba de llenar. Elige otro, por favor.',errNet:'No pudimos enviar tu reservación. Revisa tu conexión e inténtalo de nuevo, o escríbenos por WhatsApp.',sending:'Enviando…',tableLbl:'Mesa',
+   doneTitle:'¡Tu mesa está reservada!',doneText:'Te esperamos. Si necesitas cambiar o cancelar tu reservación, escríbenos por WhatsApp.',doneDemo:'Demo: no se envió ningún mensaje.',again:'Hacer otra reservación',
+   msg:(n,p,d,h)=>`Hola ${n}, tu mesa para ${p} personas está reservada el ${d} a las ${h} en Platinum Kosher.\n\nResponde SÍ para confirmar, o CANCELAR si no puedes venir. ¡Te esperamos!`},
+  footHours:'Horario',footFind:'Dónde estamos',footFollow:'Síguenos'},
+ en:{demo:'New website demo · Reservations are simulated: no data is sent.',sub:'Kosher Mediterranean Cuisine',
+  nav:{inicio:'Welcome',menu:'Menu',reservar:'Book a table',pedido:'Delivery'},
+  heroEyebrow:'Kosher · Playa del Carmen',heroTitle:'Because great moments start with a great meal.',heroText:'Kosher Mediterranean grill, a few steps from Fifth Avenue and the Caribbean Sea.',
+  reserve:'Reserve a table',seeMenu:'See our menu',
+  resTitle:'Reserve your table',resText:'A romantic evening, a family dinner or a night out with friends: we have the perfect table waiting for you. Booking ahead is always a good idea, especially on weekends and holidays.',
+  ordTitle:'Delivery or pick-up',ordText:'All our dishes are available for pick-up or delivery in Playa del Carmen, Cancún and Tulum. Made to order and packed with care.',ordBtn:'Order on WhatsApp',
+  locTitle:'In the heart of Playa del Carmen',locText:'Just a few steps from Fifth Avenue and the beach, in one of the liveliest areas of town.',directions:'Get directions',
+  hoursTitle:'Opening hours',hours:[['Sunday to Thursday','2 PM – 11 PM'],['Friday','11 AM – 3 PM'],['Saturday','Closed']],
+  kosher:'KMD certified · Mehadrin meat · Pat Israel',
+  faqTitle:'Frequently asked questions',faq:[
+   ['What type of food do you serve?','Kosher Mediterranean grill: grilled meats, slow-cooked dishes, fresh salads and roasted vegetables. Plenty of vegetarian options and sharing plates too, plus kid favourites like chicken fillets and burgers.'],
+   ['Is the restaurant kosher?','Yes. Our certification is KMD, Mehadrin meat, Yosef-Pat Israel.'],
+   ['Are you open on Shabbat?','On Shabbat mornings from 8 AM to 2 PM for takeaway and delivery only. The restaurant is closed for dine-in during Shabbat.'],
+   ['Do you have vegetarian options?','Yes: salmon, falafel, salads with eggs, and fresh or cooked vegetable dishes, light or hearty.'],
+   ['Do you serve alcohol?','Yes. Wines, spirits, beers, cocktails and non-alcoholic drinks.']],
+  waTitle:'A question or a special request?',waText:'Message us on WhatsApp, we usually reply within minutes.',waBtn:'Message us on WhatsApp',waMsg:'Hi, I have a question, please.',
+  menuTabs:{food:'Food',drinks:'Drinks',shabat:'Shabbat'},menuTitle:'Our menu',loading:'Loading the menu…',loadErr:'The menu could not load. Please reload the page.',
+  b:{title:'Book your table',step:'Step',of:'of',size:'How many guests?',people:'guests',zone:'Where would you like to sit?',zin:'Inside',zout:'Terrace',zany:'No preference',
+   day:'Choose a day',time:'Choose a time',closed:'Closed',none:'No tables available for this choice. Try another day or area.',zoneNone:'There are no tables of this size in this area.',
+   details:'Your details',name:'Full name',phone:'Phone (WhatsApp)',email:'Email (optional)',notes:'Note (allergies, birthday, high chair…)',
+   next:'Continue',back:'Back',confirm:'Confirm reservation',errName:'Please enter your name.',errPhone:'Please enter a valid WhatsApp number.',errFull:'That time was just booked. Please choose another one.',errNet:'We could not send your reservation. Check your connection and try again, or message us on WhatsApp.',sending:'Sending…',tableLbl:'Table',
+   doneTitle:'Your table is reserved!',doneText:'We look forward to seeing you. To change or cancel your reservation, message us on WhatsApp.',doneDemo:'Demo: no message was sent.',again:'Make another reservation',
+   msg:(n,p,d,h)=>`Hi ${n}, your table for ${p} is booked on ${d} at ${h} at Platinum Kosher.\n\nReply YES to confirm, or CANCEL if you can't make it. See you soon!`},
+  footHours:'Opening hours',footFind:'Find us',footFollow:'Follow us'},
+ he:{demo:'הדגמה של האתר החדש · ההזמנות מדומות: לא נשלח שום מידע.',sub:'מטבח ים תיכוני כשר',
+  nav:{inicio:'ראשי',menu:'תפריט',reservar:'הזמנת שולחן',pedido:'משלוחים'},
+  heroEyebrow:'כשר · פלאיה דל כרמן',heroTitle:'כי רגעים גדולים מתחילים בארוחה טובה.',heroText:'גריל ים תיכוני כשר, כמה צעדים מהשדרה החמישית ומהים הקריבי.',
+  reserve:'להזמנת שולחן',seeMenu:'לתפריט',
+  resTitle:'הזמינו שולחן',resText:'ערב רומנטי, ארוחה משפחתית או בילוי עם חברים – יש לנו את השולחן המושלם בשבילכם. מומלץ להזמין מראש, במיוחד בסופי שבוע ובחגים.',
+  ordTitle:'משלוח או איסוף עצמי',ordText:'כל המנות שלנו זמינות לאיסוף או למשלוח בפלאיה דל כרמן, קנקון וטולום. מוכנות בהזמנה ונארזות בקפידה.',ordBtn:'הזמנה בוואטסאפ',
+  locTitle:'בלב פלאיה דל כרמן',locText:'כמה צעדים מהשדרה החמישית ומהחוף, באחד האזורים התוססים בעיר.',directions:'הוראות הגעה',
+  hoursTitle:'שעות פתיחה',hours:[['ראשון עד חמישי','14:00 – 23:00'],['שישי','11:00 – 15:00'],['שבת','סגור']],
+  kosher:'כשרות קמ"ד · בשר מהדרין · פת ישראל',
+  faqTitle:'שאלות נפוצות',faq:[
+   ['איזה אוכל אתם מגישים?','גריל ים תיכוני כשר: בשרים על האש, תבשילים בבישול איטי, סלטים טריים וירקות צלויים. יש גם הרבה אפשרויות צמחוניות, מנות לשיתוף ומנות לילדים כמו שניצל עוף והמבורגר.'],
+   ['האם המסעדה כשרה?','כן. הכשרות שלנו: קמ"ד, בשר מהדרין, יוסף - פת ישראל.'],
+   ['האם אתם פתוחים בשבת?','בשבת בבוקר, 8:00–14:00, לטייק אוויי ומשלוחים בלבד. המסעדה סגורה לישיבה במקום בשבת.'],
+   ['יש אפשרויות צמחוניות?','כן: סלמון, פלאפל, סלטים עם ביצה ומנות ירקות טריים או מבושלים.'],
+   ['אתם מגישים אלכוהול?','כן. יינות, משקאות חריפים, בירות, קוקטיילים ומשקאות ללא אלכוהול.']],
+  waTitle:'שאלה או בקשה מיוחדת?',waText:'כתבו לנו בוואטסאפ, בדרך כלל אנחנו עונים תוך דקות.',waBtn:'כתבו לנו בוואטסאפ',waMsg:'שלום, יש לי שאלה בבקשה.',
+  menuTabs:{food:'אוכל',drinks:'משקאות',shabat:'שבת'},menuTitle:'התפריט שלנו',loading:'טוען את התפריט…',loadErr:'לא ניתן לטעון את התפריט. רעננו את הדף.',
+  b:{title:'הזמנת שולחן',step:'שלב',of:'מתוך',size:'כמה סועדים?',people:'סועדים',zone:'איפה תרצו לשבת?',zin:'בפנים',zout:'במרפסת',zany:'לא משנה',
+   day:'בחרו יום',time:'בחרו שעה',closed:'סגור',none:'אין שולחנות פנויים לבחירה זו. נסו יום או אזור אחר.',zoneNone:'אין שולחנות בגודל הזה באזור הזה.',
+   details:'הפרטים שלכם',name:'שם מלא',phone:'טלפון (וואטסאפ)',email:'אימייל (לא חובה)',notes:'הערה (אלרגיות, יום הולדת, כיסא תינוק…)',
+   next:'המשך',back:'חזרה',confirm:'אישור ההזמנה',errName:'נא לכתוב שם.',errPhone:'נא לכתוב מספר וואטסאפ תקין.',errFull:'השעה הזו נתפסה הרגע. נא לבחור שעה אחרת.',errNet:'לא הצלחנו לשלוח את ההזמנה. בדקו את החיבור ונסו שוב, או כתבו לנו בוואטסאפ.',sending:'שולח…',tableLbl:'שולחן',
+   doneTitle:'השולחן שלכם שמור!',doneText:'מחכים לכם. לשינוי או ביטול ההזמנה, כתבו לנו בוואטסאפ.',doneDemo:'הדגמה: לא נשלחה הודעה.',again:'הזמנה נוספת',
+   msg:(n,p,d,h)=>`שלום ${n}, השולחן שלכם ל-${p} סועדים שמור ל${d} בשעה ${h} בפלטינום כשר.\n\nהשיבו כן לאישור, או ביטול אם לא תוכלו להגיע. מחכים לכם!`},
+  footHours:'שעות פתיחה',footFind:'איפה אנחנו',footFollow:'עקבו אחרינו'}
+};
+const LOCALE={es:'es-MX',en:'en-US',he:'he-IL'};
+/* Content edited in the restaurant app (Sitio web) overrides these defaults when both run on the same site. */
+let CFG={heroImg:'interior',gallery:true,booking:true};let APP=null;
+function applyOv(ov){if(ov){for(const l of ['es','en','he'])if(ov[l]){const {b,...r}=ov[l];Object.assign(T[l],r);if(b)Object.assign(T[l].b,b)}if(ov.cfg)Object.assign(CFG,ov.cfg)}}
+let TAKEN={},LIVE=false;
+async function loadLive(){
+ try{const r=await fetch('/api/public/site',{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();
+  if(d.siteOv)applyOv(d.siteOv);
+  if(Array.isArray(d.tables)&&d.tables.length)TABLES=d.tables.map(x=>({tid:x.id,id:x.label,z:x.zone==='Terraza'?'out':'in',min:x.min,max:x.seats,slots:x.slots||[]}));
+  TAKEN=d.taken||{};LIVE=true;
+  if(Array.isArray(d.menu)&&d.menu[0]&&d.menu[0].cats)MENU=d.menu;
+ }catch(e){}
+}
+const SIZES=[[1,2],[3,4],[5,6],[7,8],[9,10]];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang='es';try{const l=localStorage.getItem('pk-lang');if(T[l])lang=l}catch(e){}
+const t=()=>T[lang];
+const waLink=txt=>`https://wa.me/${WA}?text=${encodeURIComponent(txt)}`;
+let MENU=null,MENU_ERR=false,menuTab='food';
+const B={step:1,size:null,zone:null,day:null,time:null,name:'',phone:'',email:'',notes:'',err:'',done:false};
+
+function route(){const h=location.hash.slice(1)||location.pathname.replace(/^\/+|\/+$/g,'');return ['inicio','menu','reservar'].includes(h)?h:'inicio'}
+function setLang(l){lang=l;try{localStorage.setItem('pk-lang',l)}catch(e){}render()}
+
+/* ---------- Tile pattern, after the dining room's star floor tiles ---------- */
+function drawTiles(c){
+ if(!c)return;const r=c.getBoundingClientRect();const dpr=Math.min(2,window.devicePixelRatio||1);
+ c.width=Math.max(1,r.width*dpr);c.height=Math.max(1,r.height*dpr);const x=c.getContext('2d');x.scale(dpr,dpr);
+ const s=64;x.strokeStyle='#C9A86A';x.lineWidth=1.1;
+ for(let i=-1;i<r.width/s+1;i++)for(let j=-1;j<r.height/s+1;j++){
+  const cx=i*s+s/2,cy=j*s+s/2;
+  x.beginPath();for(let k=0;k<16;k++){const a=k*Math.PI/8;const rr=k%2?s*.2:s*.42;x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}x.closePath();x.stroke();
+  x.strokeRect(cx-s/2,cy-s/2,s,s);
+ }
+}
+
+/* ---------- Booking logic: each table has its own turnos (from the app); Sun–Thu 14:00–23:15, Fri 11:00–16:00, Sat closed ---------- */
+const dur=size=>size[1]>=7?105:90;
+function hoursFor(d){const w=d.getDay();if(w===6)return null;if(w===5)return[11*60,16*60];return[14*60,23*60+15]}
+function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)/4294967295}
+function tablesFor(size,zone){return TABLES.filter(tb=>tb.max>=size[1]&&tb.min<=size[1]&&(zone==='any'||tb.z===zone))}
+function slots(d,size,zone){
+ const h=hoursFor(d);if(!h)return[];const tabs=tablesFor(size,zone);const out=[];
+ const now=new Date();
+ const all=[...new Set(tabs.flatMap(tb=>tb.slots||[]))].sort();
+ for(const s of all){
+  const [a,b]=s.split(':').map(Number);const m=a*60+b;if(m<h[0]||m>h[1])continue;
+  const dt=new Date(d);dt.setHours(a,b,0,0);if(dt<now)continue;
+  const key=d.toDateString()+m;
+  const taken=(TAKEN[isoOf(d)]||{})[s]||[];
+  const free=tabs.filter(tb=>(tb.slots||[]).includes(s)&&!taken.includes(tb.tid)).length;
+  out.push({m,free});
+ }
+ return out;
+}
+const fmt=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const isoOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function dayDate(i){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+i);return d}
+
+/* ---------- Views ---------- */
+function home(){
+ const L=t();
+ return `<div class="hero"><img class="hero-bg" src="img/site/${CFG.heroImg}.jpg" alt=""><div class="wrap">
+  <span class="eyebrow">${L.heroEyebrow}</span><h1>${L.heroTitle}</h1><p>${L.heroText}</p>
+  <div class="ctas"><a class="btn gold" href="#reservar">${L.reserve}</a><a class="btn" href="#menu">${L.seeMenu}</a></div>
+  <span class="kosher">✡ ${L.kosher}</span></div></div>
+ ${CFG.gallery?`<div class="gallery" aria-hidden="true">${['steak','mezze','burger','kebab','falafel','sandwich'].map(k=>`<img src="img/site/${k}.jpg" alt="" loading="lazy">`).join('')}</div>`:''}
+ <section><div class="wrap split">
+  <div class="stack"><span class="eyebrow">${L.nav.reservar}</span><h2>${L.resTitle}</h2><p class="muted">${L.resText}</p><div class="ctas" style="justify-content:flex-start"><a class="btn gold" href="#reservar">${L.reserve}</a></div></div>
+  <div class="card stack"><h3>${L.hoursTitle}</h3><dl class="hours">${L.hours.map(h=>`<dt>${h[0]}</dt><dd dir="ltr" style="text-align:start">${h[1]}</dd>`).join('')}</dl></div>
+ </div></section>
+ <section><div class="wrap split">
+  <div class="tile-art"><img src="img/site/papas.jpg" alt="" loading="lazy"></div>
+  <div class="stack"><span class="eyebrow">${L.nav.pedido}</span><h2>${L.ordTitle}</h2><p class="muted">${L.ordText}</p><div class="ctas" style="justify-content:flex-start"><a class="btn wa" href="${waLink(L.waMsg)}" target="_blank" rel="noopener">${WA_ICON} ${L.ordBtn}</a><a class="btn" href="#menu">${L.seeMenu}</a></div></div>
+ </div></section>
+ <section><div class="wrap split">
+  <div class="stack"><span class="eyebrow">Playa del Carmen</span><h2>${L.locTitle}</h2><p class="muted">${L.locText}</p><p>Calle 28 Nte. con Calle Cozumel, Gonzalo Guerrero, 77712 Playa del Carmen, Q.R.</p><div class="ctas" style="justify-content:flex-start"><a class="btn" href="${MAPS}" target="_blank" rel="noopener">${L.directions}</a></div></div>
+  <div class="faq"><h2 style="font-size:1.8rem;margin-bottom:6px">${L.faqTitle}</h2>${L.faq.map(q=>`<details><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join('')}</div>
+ </div></section>
+ <section style="text-align:center"><div class="wrap stack" style="align-items:center"><h2>${L.waTitle}</h2><p class="muted">${L.waText}</p><a class="btn wa" href="${waLink(L.waMsg)}" target="_blank" rel="noopener">${WA_ICON} ${L.waBtn}</a><p class="muted" dir="ltr">${WA_SHOW}</p></div></section>`;
+}
+function menu(){
+ const L=t();
+ const head=`<section style="border:0;padding-bottom:0"><div class="wrap stack"><span class="eyebrow">${L.sub}</span><h2>${L.menuTitle}</h2>
+  <div class="tabs" role="group" aria-label="${L.menuTitle}">${Object.entries(L.menuTabs).map(([k,v])=>`<button data-act="mtab" data-v="${k}" aria-pressed="${menuTab===k}">${v}</button>`).join('')}</div></div></section>`;
+ if(!MENU)return head+`<section><div class="wrap muted">${MENU_ERR?L.loadErr:L.loading}</div></section>`;
+ const m=MENU.find(x=>x.id===menuTab)||MENU[0];
+ return head+`<section style="padding-top:12px"><div class="wrap">
+  <nav class="cat-nav" aria-label="${L.menuTitle}">${m.cats.map((c,i)=>`<a href="#menu" data-act="jump" data-v="c${i}">${esc(c.name[lang])}</a>`).join('')}</nav>
+  ${m.cats.map((c,i)=>`<div class="mcat" id="c${i}"><h2>${esc(c.name[lang])}</h2>${c.note[lang]?`<div class="note">${esc(c.note[lang])}</div>`:''}
+   <div class="items">${c.items.filter(it=>it.on!==false).map(it=>`<div class="item">${it.img?`<img class="pic" src="${it.img}" alt="" loading="lazy">`:''}<div class="txt"><b>${esc(it.n[lang])}</b> ${esc(it.tag||'')}${it.d[lang]?`<small>${esc(it.d[lang])}</small>`:''}</div><span class="price" dir="ltr">$${it.p??''}</span></div>`).join('')}</div></div>`).join('')}
+  ${(m.foot[lang]||[]).map(f=>`<p class="foot-note">${esc(f)}</p>`).join('')}
+ </div></section>`;
+}
+function booking(){
+ if(!CFG.booking){const L=t();return wrapBook(`<div class="card stack" style="align-items:flex-start"><p class="muted">${L.waText}</p><a class="btn wa" href="${waLink(L.waMsg)}" target="_blank" rel="noopener">${WA_ICON} ${L.waBtn}</a></div>`)}
+ const L=t().b;
+ const steps=`<div class="steps" aria-label="${L.step} ${B.step} ${L.of} 4">${[1,2,3,4].map(i=>`<i class="${i<=B.step?'on':''}"></i>`).join('')}</div>`;
+ if(B.done)return wrapBook(`<div class="card stack" style="align-items:flex-start"><div class="done-icon">✓</div><h2>${L.doneTitle}</h2>${summary()}<p class="muted">${L.doneText}</p>
+  <a class="btn wa" href="${waLink(t().waMsg)}" target="_blank" rel="noopener">${WA_ICON} ${t().waBtn}</a></div>`);
+ let body='';
+ if(B.step===1){
+  body=`<h3>${L.size}</h3><div class="choices">${SIZES.map((s,i)=>`<button class="choice" data-act="size" data-v="${i}" aria-pressed="${B.size===s}"><span dir="ltr">${s[0]}–${s[1]}</span><small>${L.people}</small></button>`).join('')}</div>
+  <h3 style="margin-top:20px">${L.zone}</h3><div class="choices">${[['in',L.zin],['out',L.zout],['any',L.zany]].map(([k,v])=>{const ok=!B.size||tablesFor(B.size,k).length>0;return `<button class="choice" data-act="zone" data-v="${k}" aria-pressed="${B.zone===k}" ${ok?'':'disabled'}>${v}${ok?'':`<small>${L.zoneNone}</small>`}</button>`}).join('')}</div>
+  <div class="nav-row"><span></span><button class="btn gold" data-act="next" ${B.size&&B.zone?'':'disabled'}>${L.next}</button></div>`;
+ }else if(B.step===2){
+  const days=[...Array(14)].map((_,i)=>dayDate(i));
+  const sl=B.day?slots(B.day,B.size,B.zone):[];const avail=sl.filter(s=>s.free>0);
+  body=`${summary()}<h3 style="margin-top:14px">${L.day}</h3><div class="days">${days.map((d,i)=>{const open=!!hoursFor(d)&&slots(d,B.size,B.zone).some(s=>s.free>0);return `<button class="choice" data-act="day" data-v="${i}" aria-pressed="${B.day&&B.day.getTime()===d.getTime()}" ${open?'':'disabled'}><small>${d.toLocaleDateString(LOCALE[lang],{weekday:'short'})}</small><b>${d.getDate()}</b><small>${hoursFor(d)?d.toLocaleDateString(LOCALE[lang],{month:'short'}):L.closed}</small></button>`}).join('')}</div>
+  ${B.day?`<h3 style="margin-top:20px">${L.time}</h3>${avail.length?`<div class="times" dir="ltr">${sl.map(s=>`<button class="choice" data-act="time" data-v="${s.m}" aria-pressed="${B.time===s.m}" ${s.free?'':'disabled'}>${fmt(s.m)}</button>`).join('')}</div>`:`<p class="muted">${L.none}</p>`}`:''}
+  <div class="nav-row"><button class="btn" data-act="back">${L.back}</button><button class="btn gold" data-act="next" ${B.day&&B.time!=null?'':'disabled'}>${L.next}</button></div>`;
+ }else if(B.step===3){
+  body=`${summary()}<h3 style="margin-top:14px">${L.details}</h3>
+  <form id="bf" class="stack" novalidate>
+   <label class="field" for="bName"><span>${L.name}</span><input id="bName" type="text" autocomplete="name" value="${esc(B.name)}"></label>
+   <div class="grid2"><label class="field" for="bPhone"><span>${L.phone}</span><input id="bPhone" type="tel" dir="ltr" autocomplete="tel" placeholder="+52 …" value="${esc(B.phone)}"></label>
+   <label class="field" for="bEmail"><span>${L.email}</span><input id="bEmail" type="email" dir="ltr" autocomplete="email" value="${esc(B.email)}"></label></div>
+   <label class="field" for="bNotes"><span>${L.notes}</span><textarea id="bNotes">${esc(B.notes)}</textarea></label>
+   <div class="err" id="bErr">${esc(B.err)}</div>
+   <div class="nav-row" style="margin-top:0"><button type="button" class="btn" data-act="back">${L.back}</button><button type="submit" class="btn gold">${L.confirm}</button></div>
+  </form>`;
+ }
+ return wrapBook(steps+`<div class="card stack">${body}</div>`);
+}
+function wrapBook(inner){const L=t().b;return `<section style="border:0"><div class="wrap book stack"><span class="eyebrow">${t().sub}</span><h2>${L.title}</h2>${inner}</div></section>`}
+function sizeLabel(s){return s?`${s[0]}–${s[1]}`:''}
+function dayFmt(d,long){return d.toLocaleDateString(LOCALE[lang],long?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'numeric',month:'short'})}
+function summary(){const L=t().b;const z={in:L.zin,out:L.zout,any:L.zany}[B.zone];
+ return `<div class="summary"><span><bdi dir="ltr">${sizeLabel(B.size)}</bdi> ${L.people}</span><span>${z}</span>${B.day?`<span>${dayFmt(B.day)}</span>`:''}${B.time!=null&&B.step>2?`<span dir="ltr">${fmt(B.time)}</span>`:''}</div>`}
+
+function render(){
+ const L=t();
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='he'?'rtl':'ltr';
+ $('#wmSub').textContent=L.sub;
+ const r=route();
+ $('#nav').innerHTML=[['inicio',L.nav.inicio],['menu',L.nav.menu],['reservar',L.nav.reservar]].map(([k,v])=>`<a href="#${k}" ${r===k?'aria-current="page"':''}>${v}</a>`).join('')+`<a href="${waLink(L.waMsg)}" target="_blank" rel="noopener">WhatsApp</a>`;
+ $('#langs').innerHTML=[['es','ES'],['en','EN'],['he','עב']].map(([k,v])=>`<button data-act="lang" data-v="${k}" aria-pressed="${lang===k}" lang="${k}">${v}</button>`).join('');
+ $('#page').innerHTML=r==='menu'?menu():r==='reservar'?booking():home();
+ $('#foot').innerHTML=`<div><h3>${L.footFind}</h3><p>Calle 28 Nte. con Calle Cozumel<br>Gonzalo Guerrero, 77712<br>Playa del Carmen, Q.R.</p><p style="margin-top:8px"><a href="${MAPS}" target="_blank" rel="noopener">${L.directions}</a></p></div>
+  <div><h3>${L.footHours}</h3><dl class="hours">${L.hours.map(h=>`<dt>${h[0]}</dt><dd dir="ltr" style="text-align:start">${h[1]}</dd>`).join('')}</dl></div>
+  <div><h3>${L.footFollow}</h3><p><a href="${IG}" target="_blank" rel="noopener">Instagram @platinum_kosher</a></p><p><a href="${waLink(L.waMsg)}" target="_blank" rel="noopener" dir="ltr">WhatsApp ${WA_SHOW}</a></p><p style="margin-top:8px">✡ ${L.kosher}</p></div>`;
+ $('#floatWa').href=waLink(L.waMsg);$('#floatWa').innerHTML=WA_ICON;
+ drawTiles($('#heroTiles'));drawTiles($('#sideTiles'));
+ const f=$('#bf');if(f)f.addEventListener('submit',submitBooking);
+}
+function readForm(){B.name=$('#bName').value.trim();B.phone=$('#bPhone').value.trim();B.email=$('#bEmail').value.trim();B.notes=$('#bNotes').value.trim()}
+function submitBooking(e){
+ e.preventDefault();readForm();const L=t().b;
+ if(!B.name){B.err=L.errName;render();$('#bName').focus();return}
+ if(B.phone.replace(/\D/g,'').length<10){B.err=L.errPhone;render();$('#bPhone').focus();return}
+ B.err='';const btn=document.querySelector('#bf button[type="submit"],#bf .btn.gold');if(btn){btn.disabled=true;btn.textContent=L.sending}
+ fetch('/api/public/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:B.name,phone:B.phone,email:B.email,notes:B.notes,covers:B.size[1],zone:B.zone,date:isoOf(B.day),time:fmt(B.time),lang})})
+  .then(async r=>{
+   if(r.ok){B.done=true;B.step=4;render();window.scrollTo(0,0);loadLive();return}
+   if(r.status===409){await loadLive();B.time=null;B.step=2;B.err=L.errFull;render();window.scrollTo(0,0);return}
+   throw 0})
+  .catch(()=>{B.err=L.errNet;render()});
+}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const a=b.dataset.act,v=b.dataset.v;
+ if(a==='lang'){if($('#bf'))readForm();setLang(v);return}
+ if(a==='mtab'){menuTab=v;render();return}
+ if(a==='jump'){e.preventDefault();const el=document.getElementById(v);if(el)el.scrollIntoView({behavior:'smooth'});return}
+ if(a==='size'){B.size=SIZES[+v];if(B.zone&&!tablesFor(B.size,B.zone).length)B.zone=null;B.day=null;B.time=null}
+ if(a==='zone'){B.zone=v;B.day=null;B.time=null}
+ if(a==='day'){B.day=dayDate(+v);B.time=null}
+ if(a==='time'){B.time=+v}
+ if(a==='next'){B.step++;window.scrollTo(0,0)}
+ if(a==='back'){if($('#bf'))readForm();B.step--;B.err=''}
+ if(a==='again'){Object.assign(B,{step:1,size:null,zone:null,day:null,time:null,name:'',phone:'',email:'',notes:'',err:'',done:false})}
+ render();
+});
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{drawTiles($('#heroTiles'));drawTiles($('#sideTiles'))},150)});
+loadLive().then(()=>{render();if(!MENU)fetch('menu.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{MENU=d;if(route()==='menu')render()}).catch(()=>{MENU_ERR=true;if(route()==='menu')render()})});
+setInterval(()=>{if(route()==='reservar'&&!B.done)loadLive().then(()=>{if(!$('#bf'))render()})},60000);
+render();
+})();
+</script>
