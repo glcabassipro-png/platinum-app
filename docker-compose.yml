@@ -3,6 +3,7 @@
 services:
   app:
     build: .
+    pull_policy: build
     restart: unless-stopped
     environment:
       - SITE_HOSTS=${SITE_HOSTS:-}

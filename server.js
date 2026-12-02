@@ -33,8 +33,9 @@ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, account TEXT NOT NUL
 `);
 
 const COLS = new Set(['contacts', 'tables', 'reservations', 'automations', 'log', 'callQueue', 'meta']);
-const ROLES = ['Propietario', 'Gerente', 'Recepción', 'Mesero'];
-const ADMIN = new Set(['Propietario', 'Gerente']);
+const ROLES = ['Admin', 'Equipo'];
+db.exec("UPDATE accounts SET role='Admin' WHERE role IN ('Propietario','Gerente'); UPDATE accounts SET role='Equipo' WHERE role NOT IN ('Admin','Equipo');");
+const ADMIN = new Set(['Admin', 'Propietario', 'Gerente']);
 
 /* ---------- helpers ---------- */
 let clock = 0;
@@ -146,7 +147,7 @@ async function handle(req, res) {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-  if (p === '/healthz') return send(res, 200, 'ok');
+  if (p === '/healthz') return send(res, 200, 'ok v2');
 
   /* public API */
   if (p === '/api/public/site' && m === 'GET') {
@@ -203,7 +204,7 @@ async function handle(req, res) {
     if (SETUP_TOKEN && noAccounts && b.token === SETUP_TOKEN) {
       const email = String(b.email || '').trim().toLowerCase(), name = String(b.name || '').trim();
       if (!/^[^@\s]+@[^@\s]+$/.test(email) || !name) return send(res, 400, { error: 'invalid' });
-      const id = uid(); db.prepare('INSERT INTO accounts(id,email,name,role,pass,created) VALUES(?,?,?,?,?,?)').run(id, email, name, 'Propietario', hashPass(pw), Date.now());
+      const id = uid(); db.prepare('INSERT INTO accounts(id,email,name,role,pass,created) VALUES(?,?,?,?,?,?)').run(id, email, name, 'Admin', hashPass(pw), Date.now());
       return send(res, 200, { ok: true }, { 'set-cookie': startSession(res, id) });
     }
     const a = db.prepare('SELECT id,invite_exp FROM accounts WHERE invite=?').get(String(b.token || ''));
@@ -251,9 +252,8 @@ async function handle(req, res) {
     if (p === '/api/accounts' && m === 'POST') {
       if (!ADMIN.has(me.role)) return send(res, 403, { error: 'role' });
       const b = await readBody(req, 5e3);
-      const email = String(b.email || '').trim().toLowerCase(), name = String(b.name || '').trim(), role = ROLES.includes(b.role) ? b.role : 'Recepción';
+      const email = String(b.email || '').trim().toLowerCase(), name = String(b.name || '').trim(), role = ROLES.includes(b.role) ? b.role : 'Equipo';
       if (!/^[^@\s]+@[^@\s]+$/.test(email) || !name) return send(res, 400, { error: 'invalid' });
-      if (role === 'Propietario' && me.role !== 'Propietario') return send(res, 403, { error: 'role' });
       if (db.prepare('SELECT 1 FROM accounts WHERE email=?').get(email)) return send(res, 409, { error: 'exists' });
       const id = uid(), inv = token();
       db.prepare('INSERT INTO accounts(id,email,name,role,invite,invite_exp,created) VALUES(?,?,?,?,?,?,?)').run(id, email, name, role, inv, Date.now() + 14 * 864e5, Date.now());
@@ -263,7 +263,6 @@ async function handle(req, res) {
     if (am) {
       if (!ADMIN.has(me.role)) return send(res, 403, { error: 'role' });
       const a = db.prepare('SELECT id,role FROM accounts WHERE id=?').get(am[1]); if (!a) return send(res, 404, { error: 'nf' });
-      if (a.role === 'Propietario' && me.role !== 'Propietario') return send(res, 403, { error: 'role' });
       if (am[2] && m === 'POST') { const inv = token(); db.prepare('UPDATE accounts SET invite=?, invite_exp=? WHERE id=?').run(inv, Date.now() + 14 * 864e5, a.id); return send(res, 200, { invite: inv }); }
       if (m === 'DELETE') {
         if (a.id === me.id) return send(res, 400, { error: 'self' });
@@ -271,7 +270,6 @@ async function handle(req, res) {
       }
       if (m === 'PATCH') {
         const b = await readBody(req, 5e3); if (!ROLES.includes(b.role)) return send(res, 400, { error: 'invalid' });
-        if (b.role === 'Propietario' && me.role !== 'Propietario') return send(res, 403, { error: 'role' });
         db.prepare('UPDATE accounts SET role=? WHERE id=?').run(b.role, a.id); return send(res, 200, { ok: true });
       }
     }

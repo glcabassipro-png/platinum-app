@@ -581,7 +581,7 @@ function showLogin(){
   catch(er){$('#lgErr').hidden=false;$('#lgErr').textContent=er.status===429?'Demasiados intentos. Espera un momento.':'Correo o contraseña incorrectos.';btn.disabled=false}});
 }
 async function loadAccounts(){try{ACCOUNTS=await api('/api/accounts')}catch(e){ACCOUNTS=[]}if(route()==='equipo')softRender()}
-const isAdmin=()=>ME&&(ME.role==='Propietario'||ME.role==='Gerente');
+const isAdmin=()=>ME&&['Admin','Propietario','Gerente'].includes(ME.role);
 function sideFoot(){$('#sideFoot').innerHTML=ME?`Sesión: <b style="color:var(--side-hi)">${esc(ME.name)}</b> · ${esc(ME.role)}<br><button type="button" data-action="logout">Cerrar sesión</button>`:''}
 async function boot(){
  $('#page').innerHTML='<div class="boot">Cargando…</div>';
@@ -1005,13 +1005,13 @@ function dishModal(ci,ii){
  $('#dImg').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const z=420,c=document.createElement('canvas');c.width=c.height=z;const k=Math.max(z/im.width,z/im.height),w=im.width*k,h=im.height*k;c.getContext('2d').drawImage(im,(z-w)/2,(z-h)/2,w,h);DISH_IMG=c.toDataURL('image/jpeg',.75);$('#dImgBox').innerHTML=dishImgHtml();$('#dImgL').textContent='Cambiar la foto'};im.src=fr.result};fr.readAsDataURL(f)});
 }
 const dishImgHtml=()=>DISH_IMG?`<img src="${DISH_IMG}" alt="" style="width:84px;height:84px;border-radius:10px;object-fit:cover;display:block">`:`<div style="width:84px;height:84px;border-radius:10px;background:var(--surface-2);border:1px dashed var(--line)"></div>`;
-const ROLES=['Propietario','Gerente','Recepción','Mesero'];
-const PERMS=[['Ver el plano y las reservaciones',[1,1,1,1]],['Crear y modificar reservaciones',[1,1,1,0]],['Ver y modificar contactos',[1,1,1,0]],['Editar los mensajes de recordatorio',[1,1,0,0]],['Editar el menú',[1,1,0,0]],['Gestionar el equipo',[1,1,0,0]]];
+const ROLES=['Admin','Equipo'];
+const PERMS=[['Ver el plano y las reservaciones',[1,1]],['Crear y modificar reservaciones',[1,1]],['Ver y modificar contactos',[1,1]],['Editar los recordatorios, el sitio web y los ajustes',[1,0]],['Gestionar el equipo',[1,0]]];
 const ago=t=>{if(!t)return '—';const m=Math.round((Date.now()-t)/6e4);if(m<2)return 'Ahora';if(m<60)return `Hace ${m} min`;const h=Math.round(m/60);if(h<24)return `Hace ${h} h`;return `Hace ${Math.round(h/24)} d`};
 VIEWS.equipo=()=>`<div class="head"><div><h1>Equipo</h1><p>Cada persona tiene su propio acceso. El rol define lo que puede hacer.</p></div>${isAdmin()?`<button class="btn primary" data-action="invite">${I.plus} Invitar a alguien</button>`:''}</div>
  <div class="tablewrap stackable"><table class="list"><thead><tr><th>Nombre</th><th>Rol</th><th>Última conexión</th><th></th></tr></thead><tbody>
- ${ACCOUNTS.map(u=>{const me=ME&&u.id===ME.id;const canEdit=isAdmin()&&!me&&(u.role!=='Propietario'||ME.role==='Propietario');return `<tr><td class="grow"><div class="row" style="flex-wrap:nowrap"><span class="avatar">${esc(u.name.split(' ').map(x=>x[0]).join('').slice(0,2))}</span><div><b>${esc(u.name)}</b>${me?' <span class="pill">Tú</span>':''}<div class="small muted">${esc(u.email)}</div></div></div></td>
-  <td data-l="Rol">${canEdit?`<select data-action="role" data-id="${u.id}" aria-label="Rol">${ROLES.filter(r=>r!=='Propietario'||ME.role==='Propietario').map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select>`:`<b>${esc(u.role)}</b>`}</td><td class="small" data-l="Última conexión">${u.pending?'<span class="pill p-warn">Invitación pendiente</span>':ago(u.last)}</td>
+ ${ACCOUNTS.map(u=>{const me=ME&&u.id===ME.id;const canEdit=isAdmin()&&!me;return `<tr><td class="grow"><div class="row" style="flex-wrap:nowrap"><span class="avatar">${esc(u.name.split(' ').map(x=>x[0]).join('').slice(0,2))}</span><div><b>${esc(u.name)}</b>${me?' <span class="pill">Tú</span>':''}<div class="small muted">${esc(u.email)}</div></div></div></td>
+  <td data-l="Rol">${canEdit?`<select data-action="role" data-id="${u.id}" aria-label="Rol">${ROLES.map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select>`:`<b>${esc(u.role)}</b>`}</td><td class="small" data-l="Última conexión">${u.pending?'<span class="pill p-warn">Invitación pendiente</span>':ago(u.last)}</td>
   <td>${canEdit?`<span class="row" style="flex-wrap:nowrap"><button class="btn sm" data-action="reset-link" data-id="${u.id}">Nuevo enlace</button><button class="btn sm danger" data-action="del-user" data-id="${u.id}">Quitar</button></span>`:''}</td></tr>`}).join('')}</tbody></table></div>
  <div class="tablewrap"><table class="list matrix"><thead><tr><th>Lo que puede hacer cada rol</th>${ROLES.map(r=>`<th>${r}</th>`).join('')}</tr></thead><tbody>${PERMS.map(([l,v])=>`<tr><td>${l}</td>${v.map(x=>`<td class="${x?'ok':'no'}">${x?'✓':'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 function linkModal(name,inv){const url=`${location.origin}/invitacion?token=${inv}`;openModal(`<div class="row"><h2>Enlace de acceso para ${esc(name)}</h2>${X}</div>
@@ -1080,9 +1080,9 @@ function contactDrawer(id){
 function importModal(){
  openModal(`<div class="row"><h2>Importar tus contactos de Go High Level</h2>${X}</div>
  <ol class="steps"><li><span>En Go High Level, abre <b>Contacts</b>, selecciona todos y haz clic en <b>Export</b>.</span></li><li><span>Recibirás un archivo CSV por correo. Suéltalo aquí abajo.</span></li><li><span>Se conservan etiquetas, teléfonos y correos. Los duplicados se fusionan.</span></li></ol>
- <label class="drop-zone" id="dz" for="csvIn">${I.upload}<div><b>Suelta el archivo CSV aquí</b> o haz clic para elegirlo</div><input type="file" id="csvIn" accept=".csv,text/csv" hidden></label>
+ <label class="drop-zone" id="dz" for="csvIn">${I.upload}<div><b>Suelta el archivo aquí</b> (CSV de Go High Level o <b>platinum-import-ghl.json</b>) o haz clic para elegirlo</div><input type="file" id="csvIn" accept=".csv,text/csv,.json,application/json" hidden></label>
  <div id="impRes"></div>
- <div class="row" style="justify-content:space-between"><button class="btn sm ghost" data-action="sample-import">Probar con un archivo de ejemplo</button><button class="btn" data-action="close">Cerrar</button></div>`);
+ <div class="row" style="justify-content:flex-end"><button class="btn" data-action="close">Cerrar</button></div>`);
  const dz=$('#dz'),inp=$('#csvIn');
  ['dragover','dragenter'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.add('over')}));
  ['dragleave','drop'].forEach(e=>dz.addEventListener(e,()=>dz.classList.remove('over')));
@@ -1113,7 +1113,14 @@ function importRows(rows){
  render();
  const box=$('#impRes');if(box)box.innerHTML=`<div class="notice"><b>Importación terminada.</b> ${added} ${plural(added,'contacto agregado','contactos agregados')}, ${merged} ${plural(merged,'fusionado')} con contactos existentes.</div>`;
 }
-function readCsv(file){const fr=new FileReader();fr.onload=()=>{const rows=parseCsv(String(fr.result));if(rows.length<2){$('#impRes').innerHTML='<div class="notice">Este archivo no tiene contactos. Verifica que sea la exportación CSV de Go High Level.</div>';return}importRows(rows)};fr.readAsText(file)}
+async function importJson(txt){const box=$('#impRes');let ops;try{ops=JSON.parse(txt).ops}catch(_){ops=null}
+ if(!Array.isArray(ops)||!ops.length){box.innerHTML='<div class="notice">Este archivo no es una exportación de Platinum.</div>';return}
+ const nc=ops.filter(o=>o.col==='contacts').length,nr=ops.filter(o=>o.col==='reservations').length;
+ box.innerHTML=`<div class="notice">Importando ${nc.toLocaleString('es-MX')} contactos y ${nr} reservaciones…</div>`;
+ try{for(let i=0;i<ops.length;i+=1000)await api('/api/sync',{method:'POST',body:{ops:ops.slice(i,i+1000)}});
+  box.innerHTML=`<div class="notice"><b>Listo.</b> ${nc.toLocaleString('es-MX')} contactos y ${nr} reservaciones importados. Recargando…</div>`;setTimeout(()=>location.reload(),1500)}
+ catch(_){box.innerHTML='<div class="notice">No se pudo importar. Revisa tu conexión e inténtalo de nuevo.</div>'}}
+function readCsv(file){const fr=new FileReader();fr.onload=()=>{if(/\.json$/i.test(file.name)){importJson(String(fr.result));return}const rows=parseCsv(String(fr.result));if(rows.length<2){$('#impRes').innerHTML='<div class="notice">Este archivo no tiene contactos. Verifica que sea la exportación CSV de Go High Level.</div>';return}importRows(rows)};fr.readAsText(file)}
 function waCompose(id){
  const c=C(id);
  openModal(`<div class="row"><h2>WhatsApp a ${esc(c.first)}</h2>${X}</div>
@@ -1263,7 +1270,7 @@ document.addEventListener('click',e=>{
   case 'site-gallery':{const o=ov();o.cfg=Object.assign(cfg(),{gallery:!cfg().gallery});publishSite();render();break}
   case 'site-hero':{const o=ov();o.cfg=Object.assign(cfg(),{heroImg:b.dataset.v});publishSite();toast('Foto de portada cambiada');render();break}
   case 'mlang':U.mlang=b.dataset.v;render();break;
-  case 'invite':openModal(`<div class="row"><h2>Invitar a alguien</h2>${X}</div><label class="field" for="ivN"><span>Nombre</span><input type="text" id="ivN"></label><label class="field" for="ivE"><span>Correo</span><input type="email" id="ivE"></label><label class="field" for="ivR"><span>Rol</span><select id="ivR">${ROLES.filter(r=>r!=='Propietario'||(ME&&ME.role==='Propietario')).map(r=>`<option ${r==='Recepción'?'selected':''}>${r}</option>`).join('')}</select></label><div class="row" style="justify-content:flex-end"><button class="btn" data-action="close">Cancelar</button><button class="btn primary" data-action="do-invite">Enviar la invitación</button></div>`);break;
+  case 'invite':openModal(`<div class="row"><h2>Invitar a alguien</h2>${X}</div><label class="field" for="ivN"><span>Nombre</span><input type="text" id="ivN"></label><label class="field" for="ivE"><span>Correo</span><input type="email" id="ivE"></label><label class="field" for="ivR"><span>Rol</span><select id="ivR">${ROLES.map(r=>`<option ${r==='Equipo'?'selected':''}>${r}</option>`).join('')}</select></label><div class="row" style="justify-content:flex-end"><button class="btn" data-action="close">Cancelar</button><button class="btn primary" data-action="do-invite">Enviar la invitación</button></div>`);break;
   case 'do-invite':{const n=$('#ivN').value.trim(),em=$('#ivE').value.trim();if(!n||!em){toast('Escribe el nombre y el correo');return}
    api('/api/accounts',{method:'POST',body:{name:n,email:em,role:$('#ivR').value}}).then(j=>{loadAccounts();linkModal(n,j.invite)}).catch(e=>toast(e.status===409?'Ya existe una cuenta con ese correo':'No se pudo crear la invitación'));break}
   case 'reset-link':{const u=ACCOUNTS.find(x=>x.id===id);api(`/api/accounts/${id}/reset`,{method:'POST'}).then(j=>{loadAccounts();linkModal(u.name,j.invite)}).catch(()=>toast('No se pudo crear el enlace'));break}
