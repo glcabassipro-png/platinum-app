@@ -151,6 +151,15 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .stepper .btn{padding:6px 10px;flex:none}
 
 /* Floor plan */
+.sv-wrap{position:relative;height:min(72vh,640px);min-height:340px;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-bottom:12px;background:#0F1116}
+.sv-host{position:absolute;inset:0}
+.sv-card{position:absolute;right:10px;top:52px;bottom:10px;width:min(360px,calc(100% - 20px));max-height:calc(100% - 62px);overflow:auto;z-index:5;margin:0;box-shadow:0 12px 32px #0008}
+.sv-card[hidden]{display:none}
+.sv-exit{position:absolute;left:10px;top:10px;z-index:6}.sv-exit[hidden]{display:none}
+.sv-wrap.fs{position:fixed;inset:0;z-index:80;height:auto;min-height:0;border-radius:0;border:0;margin:0}
+.sv-wrap.fs .sv-card{top:52px}
+@media (orientation:landscape) and (max-height:520px){.sv-wrap{height:calc(100vh - 20px)}}
+@media (max-width:640px){.sv-card{left:10px;right:10px;width:auto;top:auto;max-height:62%}}
 .plan-layout{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
 @media (min-width:1500px){.plan-layout{grid-template-columns:minmax(0,1fr) 300px}}
 .plan-scroll{overflow-x:auto;border-radius:14px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);padding:10px}

@@ -178,20 +178,20 @@ const SLOTS=i=>{const o=[];for(let m=17*60+i*10;m<=22*60;m+=75)o.push(fmt(m));re
    Adentro: cocina a la izquierda, mesas 1-5 contra la pared, sillón abajo, puerta a la terraza a la derecha.
    Afuera: la puerta queda a la izquierda, frente a la de adentro. En el celular en vertical todo gira 90° (como los dibujos). */
 const LAYOUT={
- '1':{zone:'Interior',min:1,seats:6,x:135,y:62,shape:'rect',size:[72,88],bench:false,i:0},
- '2':{zone:'Interior',min:1,seats:6,x:250,y:62,shape:'rect',size:[72,88],bench:false,i:1},
- '3':{zone:'Interior',min:1,seats:6,x:365,y:62,shape:'rect',size:[72,88],bench:false,i:2},
- '4':{zone:'Interior',min:1,seats:6,x:480,y:62,shape:'rect',size:[72,88],bench:false,i:3},
- '5':{zone:'Interior',min:1,seats:6,x:595,y:62,shape:'rect',size:[72,88],bench:false,i:4},
- '6':{zone:'Interior',min:1,seats:6,x:315,y:350,shape:'rect',size:[160,58],bench:true,i:5},
- '23':{zone:'Terraza',min:1,seats:6,x:395,y:440,shape:'rect',size:[110,50],bench:false,i:0},
- '24':{zone:'Terraza',min:5,seats:8,x:395,y:526,shape:'rect',size:[110,50],bench:false,i:1},
- '25':{zone:'Terraza',min:5,seats:8,x:395,y:612,shape:'rect',size:[110,50],bench:false,i:2},
- '26':{zone:'Terraza',min:5,seats:8,x:395,y:698,shape:'rect',size:[110,50],bench:false,i:3},
- '27':{zone:'Terraza',min:7,seats:10,x:150,y:522,shape:'rect',size:[210,64],bench:false,i:4},
- '28':{zone:'Terraza',min:7,seats:10,x:150,y:245,shape:'rect',size:[210,64],bench:false,i:5},
- '29':{zone:'Terraza',min:7,seats:10,x:395,y:150,shape:'rect',size:[76,200],bench:false,i:6}};
-const SILLON=()=>[0,1,2,3].map(i=>({id:'sillon'+(i+1),label:'S'+(i+1),ghl:'Mesa sin número junto al sillón (solo clientes sin reservación)',cals:[],online:false,walkin:true,active:true,dirty:false,min:1,seats:4,zone:'Interior',x:480+i*118,y:350,shape:'rect',size:[104,58],bench:true,slots:[]}));
+ '1':{zone:'Interior',min:1,seats:6,x:211,y:44,shape:'rect',size:[72,88],bench:false,i:0},
+ '2':{zone:'Interior',min:1,seats:6,x:372,y:44,shape:'rect',size:[72,88],bench:false,i:1},
+ '3':{zone:'Interior',min:1,seats:6,x:533,y:44,shape:'rect',size:[72,88],bench:false,i:2},
+ '4':{zone:'Interior',min:1,seats:6,x:694,y:44,shape:'rect',size:[72,88],bench:false,i:3},
+ '5':{zone:'Interior',min:1,seats:6,x:856,y:44,shape:'rect',size:[72,88],bench:false,i:4},
+ '6':{zone:'Interior',min:1,seats:6,x:336,y:368,shape:'rect',size:[160,58],bench:true,i:5},
+ '23':{zone:'Terraza',min:1,seats:6,x:384,y:352,shape:'rect',size:[110,50],bench:false,i:0},
+ '24':{zone:'Terraza',min:5,seats:8,x:384,y:463,shape:'rect',size:[110,50],bench:false,i:1},
+ '25':{zone:'Terraza',min:5,seats:8,x:384,y:575,shape:'rect',size:[110,50],bench:false,i:2},
+ '26':{zone:'Terraza',min:5,seats:8,x:384,y:686,shape:'rect',size:[110,50],bench:false,i:3},
+ '27':{zone:'Terraza',min:7,seats:10,x:148,y:486,shape:'rect',size:[210,64],bench:false,i:4},
+ '28':{zone:'Terraza',min:7,seats:10,x:148,y:219,shape:'rect',size:[210,64],bench:false,i:5},
+ '29':{zone:'Terraza',min:7,seats:10,x:388,y:104,shape:'rect',size:[76,200],bench:false,i:6}};
+const SILLON=()=>[0,1,2,3].map(i=>({id:'sillon'+(i+1),label:'S'+(i+1),ghl:'Mesa sin número junto al sillón (solo clientes sin reservación)',cals:[],online:false,walkin:true,active:true,dirty:false,min:1,seats:4,zone:'Interior',x:[508,647,786,925][i],y:368,shape:'rect',size:[104,58],bench:true,slots:[]}));
 const ZONES={
  Interior:{W:1000,H:440,label:'Adentro',lb:[890,396,100,34],fx:[
   {x:14,y:14,w:70,h:76,t:'Lavabo'},{x:14,y:100,w:70,h:196,t:'Cocina'},{x:14,y:306,w:196,h:120,t:'Escalera'},
@@ -351,6 +351,8 @@ async function boot(){
  if(!S.settings)S.settings=d0.settings;
  if(!S.settings.planV7){const sl=SILLON();S.tables.forEach(t=>{const L=LAYOUT[t.label],X=sl.find(x=>x.id===t.id),Z=ZONES[zKey(t)];
   if(X)Object.assign(t,{x:X.x,y:X.y,size:X.size,zone:'Interior'});else if(L&&t.active)Object.assign(t,{x:L.x,y:L.y,size:L.size,zone:L.zone,bench:L.bench});else{t.x=Z.W/2;t.y=Z.H/2}});S.settings.planV7=true}
+ // planV8: posiciones de la sala en vivo (3D), más espacio entre mesas, validadas por Gabriel el 02/12
+ if(!S.settings.planV8){const sl=SILLON();S.tables.forEach(t=>{const L=LAYOUT[t.label],X=sl.find(x=>x.id===t.id);if(X)Object.assign(t,{x:X.x,y:X.y});else if(L&&t.active)Object.assign(t,{x:L.x,y:L.y})});S.settings.planV8=true}
  if(S.waConn==null)S.waConn=false;
  if(!S.siteOv)S.siteOv=null;
  if(!S.waitlist)S.waitlist=[];
@@ -434,7 +436,7 @@ function render(){
  renderNav();
  const v=route();
  $('#page').innerHTML=VIEWS[v]();
- if(v==='plano')bindPlan();
+ if(v==='plano'){bindPlan();svAttach()}
  if(v==='recordatorios'&&U.editAuto)bindEditor();
 }
 window.addEventListener('hashchange',()=>{closeOverlay();window.scrollTo(0,0);render()});
@@ -489,8 +491,8 @@ VIEWS.plano=()=>{
   <div class="legend"><span><i style="border-color:var(--free);background:var(--free-bg)"></i>Libre ${cnt('free')}</span><span><i style="border-color:var(--res);background:var(--res-bg)"></i>Reservada ${cnt('res')}</span><span><i style="border-color:var(--occ);background:var(--occ-bg)"></i>Ocupada ${cnt('occ')}</span><span><i style="border-color:var(--warn);background:var(--warn-bg)"></i>Con retraso ${cnt('late')}</span></div>
  </div></div>`}
  <div class="plan-layout ${U.edit?'editing':''}">
-  <div style="min-width:0">${U.planView==='plan'||U.edit?floorHtml(tabs,st):U.planView==='tl'?timelineHtml():turnosHtml()}</div>
-  <div class="card" id="planSide">${(()=>{const sel=U.selTable&&S.tables.find(t=>t.id===U.selTable);if(U.edit)return sel?editPanel(sel):tableList();return sel&&sel.active?tablePanel(sel):queueHtml(unassigned)})()}</div>
+  <div style="min-width:0">${U.edit?floorHtml(tabs,st):U.planView==='plan'?svHtml():U.planView==='tl'?timelineHtml():turnosHtml()}</div>
+  <div class="card" id="planSide">${(()=>{const sel=U.selTable&&S.tables.find(t=>t.id===U.selTable);if(U.edit)return sel?editPanel(sel):tableList();if(U.planView==='plan')return queueHtml(unassigned);return sel&&sel.active?tablePanel(sel):queueHtml(unassigned)})()}</div>
  </div>`;
 };
 function chairs(t,P){
@@ -945,6 +947,35 @@ function drawQr(){const c=$('#qr');if(!c)return;const x=c.getContext('2d'),n=29,
  [[0,0],[0,n-7],[n-7,0]].forEach(([a,b])=>{x.fillRect(a*s,b*s,7*s,7*s);x.fillStyle='#fff';x.fillRect((a+1)*s,(b+1)*s,5*s,5*s);x.fillStyle='#111';x.fillRect((a+2)*s,(b+2)*s,3*s,3*s)})}
 
 /* ---------- Floor plan interactions ---------- */
+/* ---------- Sala en vivo (vista 3D animada, public/sala3d.js) ----------
+   Reemplaza el plano estático: mismas mesas (S.tables, posiciones x/y del plano), mismos estados (tableState),
+   misma ficha de mesa (tablePanel) y misma lista de espera. El plano 2D se usa solo en «Editar el plano». */
+const SV={wrap:null,host:null,mod:null,loading:false,fs:false};
+function svApi(){return{
+ tables:()=>S.tables.filter(t=>t.active||t.walkin).map(t=>({id:t.id,label:t.label,zone:zKey(t),x:t.x,y:t.y,size:tSize(t),seats:t.seats,min:t.min,bench:!!t.bench,walkin:!!t.walkin,active:!!t.active})),
+ state:t=>{const tb=TB(t.id);if(!tb||!tb.active)return{s:'off'};const s=tableState(tb);if(!s.r)return{s:s.s};const r=s.r,k=+r.kids||0,b=+r.babies||0,w=(S.waitlist||[]).find(x=>x.resId===r.id);
+  const from=s.s==='occ'&&r.arr?toMin(r.arr):toMin(r.time);
+  return{s:s.s,r:{id:r.id,adults:Math.max(1,(+r.covers||1)-k),kids:k,babies:b,mins:Math.max(0,U.now-from),time:r.time,wid:w&&w.status==='sentado'?w.id:null}}},
+ wait:()=>WAITING().map(w=>({id:w.id,adults:+w.adults||1,kids:+w.kids||0,babies:+w.babies||0})),
+ sel:()=>U.selTable,
+ fit:id=>{const t=TB(id);if(!t)return null;if(U.armedW){const w=S.waitlist.find(x=>x.id===U.armedW);return w?wFits(t,w):null}if(U.armed){const r=S.reservations.find(x=>x.id===U.armed);return r?(t.active&&t.seats>=r.covers&&slotOk(t,r)&&!conflict(t.id,r)):null}return null},
+ click:id=>{U.svWait=false;tableClick(id)},
+ waitClick:()=>{U.selTable=null;if(!SV.fs){U.svWait=false;render();$('#waitbar')?.scrollIntoView({behavior:'smooth',block:'center'});return}U.svWait=!U.svWait;render()},
+ fullscreen:()=>{SV.fs=!SV.fs;SV.wrap.classList.toggle('fs',SV.fs);SV.wrap.querySelector('.sv-exit').hidden=!SV.fs;if(!SV.fs&&U.svWait){U.svWait=false;render()}try{if(SV.fs&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!SV.fs&&document.fullscreenElement)document.exitFullscreen()}catch(_){}setTimeout(()=>SV.mod&&SV.mod.resize(),60)}
+}}
+function svHtml(){return `<div id="svSlot" class="sv-slot"></div>${waitBar()}`}
+function svCard(){const sel=U.selTable&&TB(U.selTable);
+ if(sel&&sel.active)return tablePanel(sel);
+ if(U.svWait)return `<div class="row"><h2 style="margin:0">Entrada · lista de espera</h2><button class="xbtn" data-action="close-table" aria-label="Cerrar">×</button></div>${waitBar()}`;
+ return ''}
+function svAttach(){const slot=$('#svSlot');if(!slot)return;
+ if(!SV.wrap){SV.wrap=document.createElement('div');SV.wrap.id='svWrap';SV.wrap.className='sv-wrap';SV.wrap.innerHTML='<div class="sv-host"></div><div class="sv-card card" hidden></div><button class="sv-exit btn sm" data-action="sv-exit" hidden>Salir de pantalla completa</button>';SV.host=SV.wrap.firstChild}
+ slot.appendChild(SV.wrap);
+ SV.wrap.querySelector('.sv-exit').hidden=!SV.fs;const c=SV.wrap.querySelector('.sv-card'),h=svCard();c.hidden=!h;if(h)c.innerHTML=h;
+ if(SV.mod){SV.mod.update();SV.mod.resize();return}
+ if(SV.loading)return;SV.loading=true;
+ import('/sala3d.js?v=1').then(m=>{SV.mod=m;m.mount(SV.host,svApi())}).catch(e=>{console.warn(e);SV.host.innerHTML='<div class="notice" style="margin:16px">No se pudo cargar la vista 3D. Revisa la conexión y recarga la página.</div>'}).finally(()=>SV.loading=false)}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&SV.fs){SV.fs=false;SV.wrap&&SV.wrap.classList.remove('fs');setTimeout(()=>SV.mod&&SV.mod.resize(),60)}});
 function bindPlan(){
  const sl=$('#nowSlider');
  if(sl)sl.addEventListener('input',()=>{U.now=+sl.value;U.nowLive=false;render()});
@@ -986,7 +1017,7 @@ function tableClick(id){
  if(U.armed){const r=S.reservations.find(x=>x.id===U.armed);U.armed=null;if(r)assign(r,id);render();return}
  if(U.armedW){const w=S.waitlist.find(x=>x.id===U.armedW);U.armedW=null;if(w)seatW(w,id);render();return}
  U.selTable=U.selTable===id?null:id;render();
- if(U.selTable){const ps=$('#planSide');if(ps&&ps.getBoundingClientRect().top>innerHeight-120)ps.scrollIntoView({behavior:'smooth',block:isMob()?'start':'nearest'})}
+ if(U.selTable&&!$('#svWrap')){const ps=$('#planSide');if(ps&&ps.getBoundingClientRect().top>innerHeight-120)ps.scrollIntoView({behavior:'smooth',block:isMob()?'start':'nearest'})}
 }
 const isMob=()=>matchMedia('(max-width:860px)').matches;
 
@@ -1026,8 +1057,9 @@ document.addEventListener('click',e=>{
   case 'svc':U.service=b.dataset.v;U.selTable=null;U.now=U.service==='cena'?toMin('20:00'):toMin('15:00');render();break;
   case 'edit-plan':U.edit=!U.edit;U.selTable=null;if(!U.edit)toast('Plano guardado');render();break;
   case 'auto-place':autoPlace();break;
-  case 'close-table':U.selTable=null;render();break;
-  case 'arrive':r.status='llegó';save();toast(`${fullName(C(r.contactId))} ya está en su mesa`);render();break;
+  case 'close-table':U.selTable=null;U.svWait=false;render();break;
+  case 'sv-exit':svApi().fullscreen();break;
+  case 'arrive':r.status='llegó';r.arr=fmt(nowMin());save();toast(`${fullName(C(r.contactId))} ya está en su mesa`);render();break;
   case 'finish':{r.status='terminada';const t=S.tables.find(t=>t.id===r.tableId);t.dirty=false;save();toast(`Mesa ${t.label} libre. El mensaje «Gracias y reseña en Google» saldrá mañana a las 11 h.`);render();break}
   case 'unassign':r.tableId=null;save();render();break;
   case 'walkin':U.walkinFor=U.selTable;render();break;
