@@ -118,6 +118,32 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .list tr.click:hover td{background:var(--surface-2)}
 .list select{width:auto;padding:4px 8px}
 
+
+/* Lista de espera */
+.waitbar{margin-top:10px;border:2px dashed var(--accent);border-radius:8px;background:var(--accent-soft);padding:10px 12px}
+.card+.waitbar,.head+.waitbar{margin-bottom:16px}
+.wb-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.wb-t{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.wq-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.wq{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;cursor:grab;box-shadow:var(--shadow);min-width:0}
+.wq.armed{outline:3px solid var(--accent)}
+.wq-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.wq-top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wq-min{font-weight:800;font-size:.8rem;color:var(--muted);white-space:nowrap}
+.wq.long .wq-min{color:var(--warn)}
+.wq-fit .ok{color:var(--free);font-weight:700}
+.wq-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+.wq-act select{flex:1 1 100%;min-width:0;padding:6px 8px}
+.ppl{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;min-height:26px}
+.pp{display:inline-flex;align-items:flex-end;gap:1px}
+.pp svg{width:13px;height:22px;fill:currentColor}
+.pp.a{color:var(--ink)}.pp.k{color:var(--res)}.pp.b{color:var(--warn)}
+.pp b{font-size:.75rem;margin-left:2px}
+.g3k{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stepper{display:flex;align-items:center;gap:4px}
+.stepper input{text-align:center;min-width:0;padding:6px 2px}
+.stepper .btn{padding:6px 10px;flex:none}
+
 /* Floor plan */
 .plan-layout{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
 @media (min-width:1500px){.plan-layout{grid-template-columns:minmax(0,1fr) 300px}}

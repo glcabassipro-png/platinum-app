@@ -174,7 +174,7 @@ const GHL_TABLES=[{"id":"GGDGZXT2XvgBITmmJR9A","label":"1","ghl":"Table 1 - Insi
 const SETTINGS0={name:'Platinum Kosher',address:'Calle 28 Nte. con Calle Cozumel, Aldea Thai, Gonzalo Guerrero, Playa del Carmen, Q.R. 77712',phone:'',turn:75,week:'Domingo a jueves 14:00–23:15',friday:'Viernes 11:00–16:00 (menú de Shabat)',saturday:'Sábado cerrado',review:'g.page/r/platinum-kosher',booking:'platinum-kosher.com/reservar'};
 /* Turnos: cada mesa empieza 10 min después de la anterior y rota cada 1 h 15, hasta las 22:00 (hoja de horarios del restaurante) */
 const SLOTS=i=>{const o=[];for(let m=17*60+i*10;m<=22*60;m+=75)o.push(fmt(m));return o};
-/* Plano: cada zona tiene su propio espacio (x,y = centro de la mesa). Adentro 1000×440, afuera 560×600.
+/* Plano: cada zona tiene su propio espacio (x,y = centro de la mesa). Adentro 1000×440, afuera 480×680 (la terraza es más larga que ancha).
    Adentro: cocina a la izquierda, mesas 1-5 contra la pared, sillón abajo, puerta a la terraza a la derecha.
    Afuera: la puerta queda a la izquierda, frente a la de adentro. En el celular en vertical todo gira 90° (como los dibujos). */
 const LAYOUT={
@@ -184,20 +184,20 @@ const LAYOUT={
  '4':{zone:'Interior',min:1,seats:6,x:570,y:60,shape:'rect',size:[110,58],bench:false,i:3},
  '5':{zone:'Interior',min:1,seats:6,x:710,y:60,shape:'rect',size:[110,58],bench:false,i:4},
  '6':{zone:'Interior',min:1,seats:6,x:315,y:350,shape:'rect',size:[160,58],bench:true,i:5},
- '23':{zone:'Terraza',min:1,seats:6,x:455,y:240,shape:'rect',size:[150,60],bench:false,i:0},
- '24':{zone:'Terraza',min:5,seats:8,x:455,y:338,shape:'rect',size:[150,60],bench:false,i:1},
- '25':{zone:'Terraza',min:5,seats:8,x:455,y:436,shape:'rect',size:[150,60],bench:false,i:2},
- '26':{zone:'Terraza',min:5,seats:8,x:455,y:534,shape:'rect',size:[150,60],bench:false,i:3},
- '27':{zone:'Terraza',min:7,seats:10,x:180,y:470,shape:'rect',size:[250,84],bench:false,i:4},
- '28':{zone:'Terraza',min:7,seats:10,x:180,y:130,shape:'rect',size:[250,84],bench:false,i:5},
- '29':{zone:'Terraza',min:7,seats:10,x:455,y:100,shape:'rect',size:[130,160],bench:false,i:6}};
+ '23':{zone:'Terraza',min:1,seats:6,x:375,y:265,shape:'rect',size:[140,62],bench:false,i:0},
+ '24':{zone:'Terraza',min:5,seats:8,x:375,y:375,shape:'rect',size:[140,62],bench:false,i:1},
+ '25':{zone:'Terraza',min:5,seats:8,x:375,y:485,shape:'rect',size:[140,62],bench:false,i:2},
+ '26':{zone:'Terraza',min:5,seats:8,x:375,y:595,shape:'rect',size:[140,62],bench:false,i:3},
+ '27':{zone:'Terraza',min:7,seats:10,x:145,y:540,shape:'rect',size:[220,84],bench:false,i:4},
+ '28':{zone:'Terraza',min:7,seats:10,x:145,y:150,shape:'rect',size:[220,84],bench:false,i:5},
+ '29':{zone:'Terraza',min:7,seats:10,x:375,y:105,shape:'rect',size:[120,170],bench:false,i:6}};
 const SILLON=()=>[0,1,2,3].map(i=>({id:'sillon'+(i+1),label:'S'+(i+1),ghl:'Mesa sin número junto al sillón (solo clientes sin reservación)',cals:[],online:false,walkin:true,active:true,dirty:false,min:1,seats:4,zone:'Interior',x:480+i*118,y:350,shape:'rect',size:[104,58],bench:true,slots:[]}));
 const ZONES={
  Interior:{W:1000,H:440,label:'Adentro',lb:[890,396,100,34],fx:[
   {x:14,y:14,w:70,h:76,t:'Lavabo'},{x:14,y:100,w:70,h:196,t:'Cocina'},{x:14,y:306,w:196,h:120,t:'Escalera'},
   {x:250,y:170,w:560,h:50,t:'Pasillo',plain:1},{x:232,y:398,w:650,h:28,t:'Sillón',bench:1},
   {x:986,y:160,w:14,h:120,door:1},{x:880,y:195,w:96,h:50,t:'Puerta →',lbl:1}]},
- Terraza:{W:560,H:600,label:'Terraza',lb:[20,540,200,40],terrace:1,fx:[]}};
+ Terraza:{W:480,H:680,label:'Terraza',lb:[20,620,180,40],lbP:[10,320,190,40],terrace:1,fx:[]}};
 const zKey=t=>t.zone==='Terraza'?'Terraza':'Interior';
 const isPortrait=()=>matchMedia('(max-width:700px)').matches;
 const INACTIVE=['cancelada','no-show'];
@@ -269,7 +269,7 @@ function seed(prod){
 }
 /* ---------- Servidor: carga, guardado y sincronización entre teléfonos ---------- */
 let S=null,ME=null,ACCOUNTS=[],SINCE=0,SYNC_ERR=false,PENDING=false,TODAY=isoToday();
-const COLS=['contacts','tables','reservations','automations','log','callQueue'];
+const COLS=['contacts','tables','reservations','automations','log','callQueue','waitlist'];
 const METAS=['settings','menu','siteOv','waConn'];
 const SNAP=new Map();
 const toDoc=(col,o)=>{if(col==='reservations'){const {day,...r}=o;r.date=dayToISO(day);return r}return o};
@@ -349,10 +349,11 @@ async function boot(){
  if(!S.tables.some(t=>t.id==='sillon1')&&!(S.settings&&S.settings.sillonAdded)){S.tables.push(...SILLON());if(S.settings)S.settings.sillonAdded=true}
  if(!S.automations.length)S.automations=d0.automations;
  if(!S.settings)S.settings=d0.settings;
- if(!S.settings.planV4){const sl=SILLON();S.tables.forEach(t=>{const L=LAYOUT[t.label],X=sl.find(x=>x.id===t.id),Z=ZONES[zKey(t)];
-  if(X)Object.assign(t,{x:X.x,y:X.y,size:X.size,zone:'Interior'});else if(L&&t.active)Object.assign(t,{x:L.x,y:L.y,size:L.size,zone:L.zone,bench:L.bench});else{t.x=Z.W/2;t.y=Z.H/2}});S.settings.planV4=true}
+ if(!S.settings.planV5){const sl=SILLON();S.tables.forEach(t=>{const L=LAYOUT[t.label],X=sl.find(x=>x.id===t.id),Z=ZONES[zKey(t)];
+  if(X)Object.assign(t,{x:X.x,y:X.y,size:X.size,zone:'Interior'});else if(L&&t.active)Object.assign(t,{x:L.x,y:L.y,size:L.size,zone:L.zone,bench:L.bench});else{t.x=Z.W/2;t.y=Z.H/2}});S.settings.planV5=true}
  if(S.waConn==null)S.waConn=false;
  if(!S.siteOv)S.siteOv=null;
+ if(!S.waitlist)S.waitlist=[];
  U.now=nowMin();U.nowLive=true;
  save();sideFoot();loadAccounts();loadMenu();render();
  setInterval(poll,15000);
@@ -360,10 +361,11 @@ async function boot(){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 }
 const C=id=>S.contacts.find(c=>c.id===id)||{id:id||'',first:'?',last:'',phone:'',tags:[]};
-const fullName=c=>c.first+' '+c.last;
+const fullName=c=>(c.first+' '+(c.last||'')).trim();
+const LN=c=>c.last||c.first;
 
 /* ---------- UI state ---------- */
-const U={nowLive:true,service:'cena',now:toMin('20:00'),planView:'plan',edit:false,selTable:null,armed:null,resDay:0,cq:'',ctag:'',relTab:'auto',editAuto:null,menuTab:'food',mlang:'es'};
+const U={armedW:null,nowLive:true,service:'cena',now:toMin('20:00'),planView:'plan',edit:false,selTable:null,armed:null,resDay:0,cq:'',ctag:'',relTab:'auto',editAuto:null,menuTab:'food',mlang:'es'};
 
 /* ---------- Table status ---------- */
 const dur=r=>S.settings.turn||75;
@@ -382,13 +384,13 @@ function tableState(t){
  const rs=S.reservations.filter(r=>r.day===0&&r.tableId===t.id&&!INACTIVE.includes(r.status)&&svcOf(r)===U.service);
  const cur=rs.find(r=>toMin(r.time)<=U.now&&U.now<toMin(r.time)+dur(r)&&r.status!=='terminada');
  if(cur){
-  if(cur.status==='llegó')return{s:'occ',r:cur,label:C(cur.contactId).last+' · '+(U.now-toMin(cur.time))+' min'};
+  if(cur.status==='llegó')return{s:'occ',r:cur,label:LN(C(cur.contactId))+' · '+(U.now-toMin(cur.time))+' min'};
   const late=U.now-toMin(cur.time);
-  return{s:late>=10?'late':'res',r:cur,label:(late>=10?'Retraso '+late+' min':cur.time+' · '+C(cur.contactId).last)};
+  return{s:late>=10?'late':'res',r:cur,label:(late>=10?'Retraso '+late+' min':cur.time+' · '+LN(C(cur.contactId)))};
  }
  if(t.dirty)return{s:'dirty',label:'Por limpiar'};
  const next=rs.filter(r=>toMin(r.time)>U.now&&r.status!=='terminada').sort((a,b)=>toMin(a.time)-toMin(b.time))[0];
- if(next&&toMin(next.time)-U.now<=120)return{s:'res',r:next,label:next.time+' · '+C(next.contactId).last};
+ if(next&&toMin(next.time)-U.now<=120)return{s:'res',r:next,label:next.time+' · '+LN(C(next.contactId))};
  return{s:'free',label:'Libre'};
 }
 function conflict(tableId,r){
@@ -510,9 +512,9 @@ function floorHtml(tabs,st){
   const tbls=tabs.map((t,i)=>[t,i]).filter(([t])=>zKey(t)===k).map(([t,i])=>{const s=U.edit?{s:'edit',label:''}:st[i];const [w,h]=tSize(t);const fit=!armed||(t.seats>=armed.covers&&t.min<=armed.covers&&slotOk(t,armed)&&!conflict(t.id,armed));
    const pos=P?`left:${(H-t.y)/H*100}%;top:${t.x/W*100}%;width:${h/H*100}%;height:${w/W*100}%`:`left:${t.x/W*100}%;top:${t.y/H*100}%;width:${w/W*100}%;height:${h/H*100}%`;
    return `<div class="tbl ${t.shape}${!P&&w/h>=2.2?' wide':''} s-${s.s} ${U.selTable===t.id?'sel':''} ${fit?'':'nofit'}" data-table="${t.id}" role="button" tabindex="0" aria-label="Mesa ${esc(t.label)}, ${t.min} a ${t.seats} personas, ${esc(s.label)}" title="${esc(t.ghl)}" style="${pos}">${chairs(t,P)}<div class="top"><span class="nm">${esc(t.label.split(' · ')[0])}</span><span class="info">${s.s==='free'||U.edit?t.min+'-'+t.seats+' p.':esc(s.label)}</span></div></div>`}).join('');
-  return `<div class="floor ${Z.terrace?'terrace':''}" data-zone="${k}" style="aspect-ratio:${P?H+'/'+W:W+'/'+H}"><span class="zl" style="${box(...Z.lb)}">${Z.label}</span>${fx}${tbls}</div>`};
+  return `<div class="floor ${Z.terrace?'terrace':''}" data-zone="${k}" style="aspect-ratio:${P?H+'/'+W:W+'/'+H}"><span class="zl" style="${box(...(P&&Z.lbP||Z.lb))}">${Z.label}</span>${fx}${tbls}</div>`};
  const fr=k=>ZONES[k].W/ZONES[k].H;
- return `<div class="plan-scroll"><div class="floors ${P?'portrait':''}" id="floor" style="${P?'':`grid-template-columns:${fr('Interior').toFixed(3)}fr ${fr('Terraza').toFixed(3)}fr`}">${panel('Interior')}${panel('Terraza')}</div></div>`;
+ return `<div class="plan-scroll"><div class="floors ${P?'portrait':''}" id="floor" style="${P?'':`grid-template-columns:${fr('Interior').toFixed(3)}fr ${fr('Terraza').toFixed(3)}fr`}">${panel('Interior')}${panel('Terraza')}</div>${U.edit?'':waitBar()}</div>`;
 }
 function timelineHtml(){
  const svc=U.service, start=svc==='cena'?toMin('17:00'):toMin('14:00'), span=14*30;
@@ -593,6 +595,57 @@ function histView(){
   ${days.map(d=>`<h2 style="text-transform:capitalize">${esc(dayLabel(d))}</h2><div class="tablewrap stackable resa-cards"><table class="list"><thead><tr><th>Hora</th><th>Cliente</th><th>Pers.</th><th>Mesa</th><th>Estado</th></tr></thead><tbody>
   ${rs.filter(r=>r.day===d).map(r=>{const c=C(r.contactId);return `<tr><td class="tnum"><b>${r.time}</b></td><td class="grow"><a href="#" data-action="open-contact" data-id="${c.id}" style="color:inherit;font-weight:700">${esc(fullName(c))}</a></td><td class="tnum" data-l="Pers.">${r.covers}</td><td data-l="Mesa">${tblCell(r)}</td><td class="small" data-l="Estado">${esc(r.status)}</td></tr>`}).join('')}</tbody></table></div>`).join('')}`;
 }
+/* ---------- Lista de espera (walk-in y mensajes) ----------
+   Documento 'waitlist': {id,date,name,phone,adults,kids,babies,source:'Walk-in'|'WhatsApp'|'Teléfono',note,added(ms),status:'esperando'|'sentado'|'se fue',tableId,seatedAt,resId} */
+const WSRC=['Walk-in','WhatsApp','Teléfono'];
+const WAITING=()=>(S.waitlist||[]).filter(w=>w.date===isoToday()&&w.status==='esperando').sort((a,b)=>a.added-b.added);
+const wCovers=w=>(+w.adults||0)+(+w.kids||0);
+const wMin=w=>Math.max(0,Math.round((Date.now()-w.added)/60000));
+function wFits(t,w){const k=wCovers(w);return t.active&&k<=t.seats&&t.min<=k&&tableState(t).s==='free'&&!conflict(t.id,{day:0,time:fmt(U.now),covers:k})}
+const PIC={
+ a:'<svg viewBox="0 0 16 24" aria-hidden="true"><circle cx="8" cy="5" r="4"/><path d="M2 23v-8a6 6 0 0 1 12 0v8z"/></svg>',
+ k:'<svg viewBox="0 0 16 24" aria-hidden="true"><circle cx="8" cy="11" r="3.2"/><path d="M3.5 23v-5.5a4.5 4.5 0 0 1 9 0V23z"/></svg>',
+ b:'<svg viewBox="0 0 16 24" aria-hidden="true"><circle cx="8" cy="15" r="2.6"/><path d="M4 23.5a4 3.6 0 0 1 8 0z"/></svg>'};
+function peopleHtml(w){const g=(n,c,l1,l2)=>n?`<span class="pp ${c}" title="${n} ${n===1?l1:l2}">${PIC[c].repeat(Math.min(n,8))}${n>8?'<b>+'+(n-8)+'</b>':''}</span>`:'';
+ const txt=[w.adults?w.adults+' '+plural(w.adults,'adulto','adultos'):'',w.kids?w.kids+' '+plural(w.kids,'niño','niños'):'',w.babies?w.babies+' '+plural(w.babies,'bebé','bebés'):''].filter(Boolean).join(' · ');
+ return `<div class="ppl">${g(+w.adults,'a','adulto','adultos')}${g(+w.kids,'k','niño','niños')}${g(+w.babies,'b','bebé','bebés')}</div><div class="small muted">${txt}</div>`}
+function waitChip(w){
+ const fits=ACT().filter(t=>wFits(t,w)).sort((a,b)=>a.seats-b.seats||numSort(a,b));const m=wMin(w);
+ const tel=(w.phone||'').replace(/\D/g,'');
+ return `<div class="wq ${U.armedW===w.id?'armed':''} ${m>=20?'long':''}" draggable="true" data-wait="${w.id}" role="button" tabindex="0" aria-label="${esc(w.name)}, ${wCovers(w)} personas, espera ${m} min">
+  <div class="wq-top"><b>${esc(w.name||'Sin nombre')}</b><span class="wq-min tnum">${m} min</span></div>
+  ${peopleHtml(w)}
+  <div class="small muted">${esc(w.source)}${w.note?' · '+esc(w.note):''}</div>
+  <div class="wq-fit small">${fits.length?`<span class="ok">Libre ahora: ${fits.slice(0,4).map(t=>esc(t.label)).join(', ')}</span>`:'<span class="muted">Sin mesa libre por ahora</span>'}</div>
+  <div class="wq-act"><select data-action="wait-seat" data-id="${w.id}" aria-label="Sentar en una mesa"><option value="">Sentar en…</option>${fits.map(t=>`<option value="${t.id}">Mesa ${esc(t.label)} · ${t.min}-${t.seats} p.</option>`).join('')}</select>
+  ${tel?`<a class="btn sm" href="https://wa.me/${tel}?text=${encodeURIComponent('Hola '+(w.name||'')+', tu mesa en '+S.settings.name+' está lista. ¡Te esperamos!')}" target="_blank" rel="noopener">Avisar</a>`:''}
+  <button class="btn sm ghost" data-action="wait-gone" data-id="${w.id}" title="Se fue sin mesa">Se fue</button></div></div>`}
+function waitBar(){const L=WAITING();const p=L.reduce((a,w)=>a+wCovers(w),0);
+ return `<div class="waitbar" id="waitbar"><div class="wb-head"><div><span class="wb-t">Entrada · lista de espera</span> <span class="small muted">${L.length?`${L.length} ${plural(L.length,'grupo','grupos')} · ${p} ${plural(p,'persona','personas')}`:'nadie esperando'}</span></div><button class="btn sm primary" data-action="wait-add">${I.plus} Agregar a la espera</button></div>
+ ${L.length?`<p class="small muted" style="margin:0 0 8px">Toca un grupo y luego una mesa libre, arrástralo a la mesa, o elige la mesa en «Sentar en…».</p><div class="wq-list">${L.map(waitChip).join('')}</div>`:'<p class="small muted" style="margin:0">Cuando llegue alguien sin reservación o escriba por WhatsApp y no haya mesa, agrégalo aquí.</p>'}</div>`}
+function waitModal(){
+ const st=(id,l,v)=>`<div class="field"><span>${l}</span><div class="stepper"><button class="btn sm" type="button" data-step="${id}" data-d="-1" aria-label="Menos">−</button><input type="number" id="${id}" value="${v}" min="0" max="30" inputmode="numeric"><button class="btn sm" type="button" data-step="${id}" data-d="1" aria-label="Más">+</button></div></div>`;
+ openModal(`<div class="row"><h2>Agregar a la lista de espera</h2>${X}</div>
+ <div class="grid g2"><label class="field" for="wN"><span>Nombre</span><input type="text" id="wN" placeholder="Ej. Familia Cohen" autocomplete="off"></label><label class="field" for="wP"><span>Teléfono (opcional, para avisar)</span><input type="tel" id="wP" placeholder="+52 …"></label></div>
+ <div class="grid g3k">${st('wA','Adultos',2)}${st('wK','Niños',0)}${st('wB','Bebés',0)}</div>
+ <div class="field"><span>Origen</span><div class="seg" role="group" id="wS">${WSRC.map((x,i)=>`<button type="button" data-src="${x}" aria-pressed="${i===0}">${x}</button>`).join('')}</div></div>
+ <label class="field" for="wNote"><span>Nota</span><input type="text" id="wNote" placeholder="Prefiere terraza, silla para bebé…"></label>
+ <div class="row" style="justify-content:flex-end"><button class="btn" data-action="close">Cancelar</button><button class="btn primary" data-action="wait-save">Agregar</button></div>`);
+ $('#overlay').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b){const i=$('#'+b.dataset.step);i.value=Math.max(0,Math.min(30,(+i.value||0)+ +b.dataset.d))}const s=e.target.closest('[data-src]');if(s)$('#wS').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===s))});
+ setTimeout(()=>$('#wN')?.focus(),50);
+}
+function seatW(w,tableId){
+ const t=TB(tableId);if(!t||!w)return false;const k=wCovers(w);
+ if(k<1){toast('El grupo no tiene personas');return false}
+ if(t.seats<k||t.min>k){toast(`La mesa ${t.label} es para ${t.min}-${t.seats} personas, el grupo es de ${k}`);return false}
+ if(tableState(t).s!=='free'){toast(`La mesa ${t.label} no está libre ahora`);return false}
+ if(conflict(t.id,{day:0,time:fmt(U.now),covers:k})){toast(`La mesa ${t.label} tiene una reservación pronto`);return false}
+ const tel=(w.phone||'').replace(/\D/g,'').slice(-10);
+ let c=tel&&S.contacts.find(c=>(c.phone||'').replace(/\D/g,'').slice(-10)===tel);
+ if(!c){const [f,...l]=(w.name||'Cliente').trim().split(/\s+/);c={id:'c'+uid(),first:f,last:l.join(' '),phone:w.phone||'',email:'',tags:[],visits:1,spent:0,lv:0,notes:'',source:'Lista de espera'};S.contacts.push(c)}
+ const r={id:uid(),contactId:c.id,day:0,time:fmt(U.now),covers:k,kids:+w.kids||0,babies:+w.babies||0,tableId:t.id,status:'llegó',source:'Lista de espera',note:w.note||'',wa:'—'};
+ S.reservations.push(r);Object.assign(w,{status:'sentado',tableId:t.id,seatedAt:Date.now(),resId:r.id});U.armedW=null;save();
+ toast(`${w.name||'Grupo'} en la mesa ${t.label} (esperó ${wMin(w)} min)`);return true}
 VIEWS.reservaciones=()=>{
  if(U.resDay==='h')return histView();
  const rs=S.reservations.filter(r=>r.day===U.resDay).sort((a,b)=>toMin(a.time)-toMin(b.time));
@@ -608,6 +661,7 @@ VIEWS.reservaciones=()=>{
  return `<div class="head"><div><h1>Reservaciones</h1><p>${esc(dayLabel(U.resDay))} · ${pers} personas</p></div>
   <div class="row"><div class="seg" role="group" aria-label="Día"><button data-action="rday" data-v="0" aria-pressed="${U.resDay===0}">Hoy</button><button data-action="rday" data-v="1" aria-pressed="${U.resDay===1}">Mañana</button><button data-action="rday" data-v="h" aria-pressed="false">Historial</button></div><input type="date" data-action="rdate" value="${dayToISO(U.resDay)}" aria-label="Elegir otro día" style="width:auto">
   <button class="btn primary" data-action="new-resa">${I.plus} Nueva reservación</button></div></div>
+  ${U.resDay===0?waitBar():''}
   <h2>Comida <span class="muted small">${g1.length} ${plural(g1.length,'reservación','reservaciones')}</span></h2>${tbl(g1)}
   <h2>Cena <span class="muted small">${g2.length} ${plural(g2.length,'reservación','reservaciones')}</span></h2>${tbl(g2)}
   <div class="notice">Las reservaciones llegan aquí automáticamente desde tu sitio, Google y WhatsApp. Cada reservación nueva envía el mensaje de confirmación elegido en <a href="#recordatorios">Recordatorios</a>.</div>`;
@@ -902,7 +956,7 @@ function bindPlan(){
  floor.querySelectorAll('.tbl').forEach(el=>{
   el.addEventListener('dragover',e=>{if(!U.edit){e.preventDefault();el.classList.add('drop')}});
   el.addEventListener('dragleave',()=>el.classList.remove('drop'));
-  el.addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain');const r=S.reservations.find(x=>x.id===id);U.armed=null;if(r)assign(r,el.dataset.table);render()});
+  el.addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(id.startsWith('w:')){const w=S.waitlist.find(x=>x.id===id.slice(2));U.armedW=null;if(w)seatW(w,el.dataset.table);render();return}const r=S.reservations.find(x=>x.id===id);U.armed=null;if(r)assign(r,el.dataset.table);render()});
   el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tableClick(el.dataset.table)}});
  });
  let drag=null;
@@ -925,9 +979,12 @@ function bindPlan(){
  floor.addEventListener('pointerup',end);floor.addEventListener('pointercancel',()=>{drag=null;render()});
  floor.addEventListener('click',e=>{if(U.edit)return;const el=e.target.closest('.tbl');if(el)tableClick(el.dataset.table)});
 }
-function markFit(){const r=S.reservations.find(x=>x.id===U.armed);document.querySelectorAll('.tbl').forEach(el=>{const t=S.tables.find(x=>x.id===el.dataset.table);el.classList.toggle('nofit',!!r&&(t.seats<r.covers||!slotOk(t,r)||conflict(t.id,r)))})}
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.wq');if(!c)return;e.dataTransfer.setData('text/plain','w:'+c.dataset.wait);U.armedW=c.dataset.wait;markFit()});
+document.addEventListener('dragend',e=>{if(e.target.closest&&e.target.closest('.wq')){U.armedW=null;document.querySelectorAll('.tbl.nofit,.tbl.drop').forEach(t=>t.classList.remove('nofit','drop'))}});
+function markFit(){if(U.armedW){const w=S.waitlist.find(x=>x.id===U.armedW);document.querySelectorAll('.tbl').forEach(el=>{const t=TB(el.dataset.table);el.classList.toggle('nofit',!!w&&!wFits(t,w))});return}const r=S.reservations.find(x=>x.id===U.armed);document.querySelectorAll('.tbl').forEach(el=>{const t=S.tables.find(x=>x.id===el.dataset.table);el.classList.toggle('nofit',!!r&&(t.seats<r.covers||!slotOk(t,r)||conflict(t.id,r)))})}
 function tableClick(id){
  if(U.armed){const r=S.reservations.find(x=>x.id===U.armed);U.armed=null;if(r)assign(r,id);render();return}
+ if(U.armedW){const w=S.waitlist.find(x=>x.id===U.armedW);U.armedW=null;if(w)seatW(w,id);render();return}
  U.selTable=U.selTable===id?null:id;render();
  if(U.selTable){const ps=$('#planSide');if(ps&&ps.getBoundingClientRect().top>innerHeight-120)ps.scrollIntoView({behavior:'smooth',block:isMob()?'start':'nearest'})}
 }
@@ -936,6 +993,8 @@ const isMob=()=>matchMedia('(max-width:860px)').matches;
 /* ---------- Actions ---------- */
 document.addEventListener('click',e=>{
  if(e.target.matches('[data-scrim]')){closeOverlay();return}
+ const wq=e.target.closest('.wq');
+ if(wq&&!e.target.closest('select,button,a')){U.armedW=U.armedW===wq.dataset.wait?null:wq.dataset.wait;U.armed=null;U.selTable=null;if(route()!=='plano'){location.hash='#plano';return}render();if(U.armedW){markFit();if(isMob())document.querySelector('.floors')?.scrollIntoView({behavior:'smooth',block:'start'});else toast('Ahora toca una mesa libre')}return}
  const qi=e.target.closest('.qi');
  if(qi){U.armed=U.armed===qi.dataset.resa?null:qi.dataset.resa;U.selTable=null;render();if(U.armed){markFit();if(isMob())document.querySelector('.plan-scroll')?.scrollIntoView({behavior:'smooth',block:'center'});else toast('Ahora toca una mesa')}return}
  const b=e.target.closest('[data-action]');if(!b)return;
@@ -945,6 +1004,13 @@ document.addEventListener('click',e=>{
  const r=id&&S.reservations.find(x=>x.id===id);
  switch(a){
   case 'close':closeOverlay();break;
+  case 'wait-add':waitModal();break;
+  case 'wait-save':{const n=$('#wN').value.trim(),a=Math.max(0,+$('#wA').value||0),k=Math.max(0,+$('#wK').value||0),bb=Math.max(0,+$('#wB').value||0);
+   if(!n){toast('Escribe un nombre');$('#wN').focus();return}if(a+k<1){toast('Agrega al menos un adulto o un niño');return}
+   const src=($('#wS [aria-pressed="true"]')||{}).dataset?.src||'Walk-in';
+   S.waitlist.push({id:uid(),date:isoToday(),name:n,phone:$('#wP').value.trim(),adults:a,kids:k,babies:bb,source:src,note:$('#wNote').value.trim(),added:Date.now(),status:'esperando'});
+   save();closeOverlay();toast(`${n} en la lista de espera`);render();break}
+  case 'wait-gone':{const w=S.waitlist.find(x=>x.id===id);if(!b.dataset.ok){b.dataset.ok='1';b.textContent='¿Seguro?';return}if(w){w.status='se fue';w.leftAt=Date.now();if(U.armedW===id)U.armedW=null;save();toast(`${w.name} quitado de la lista de espera`);render()}break}
   case 'logout':api('/api/logout',{method:'POST'}).finally(()=>location.reload());break;
   case 'new-resa':resaModal(b.dataset.table,b.dataset.time);if(b.dataset.contact){$('#nrC').value=b.dataset.contact;$('#nrNew').hidden=true}break;
   case 'create-resa':{
@@ -1048,6 +1114,7 @@ document.addEventListener('change',e=>{
  if(a==='set-table'){const r=S.reservations.find(x=>x.id===id);if(!el.value){r.tableId=null;save()}else assign(r,el.value);render()}
  if(a==='role'){api(`/api/accounts/${id}`,{method:'PATCH',body:{role:el.value}}).then(()=>{toast('Rol actualizado');loadAccounts()}).catch(()=>toast('No se pudo cambiar el rol'))}
  if(a==='price'){curMenu().cats[el.dataset.c].items[el.dataset.i].p=Math.max(0,+el.value||0);save();render()}
+ if(a==='wait-seat'&&el.value){const w=S.waitlist.find(x=>x.id===id);seatW(w,el.value);render();return}
  if(a==='zone'){const t=S.tables.find(t=>t.id===U.selTable);t.zone=el.value;const Z=ZONES[zKey(t)];t.x=Z.W/2;t.y=Z.H/2;save();render()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='cq'){U.cq=e.target.value;const pos=e.target.selectionStart;render();const n=$('#cq');n.focus();n.setSelectionRange(pos,pos)}});

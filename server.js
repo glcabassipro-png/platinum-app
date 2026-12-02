@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, email TEXT UNIQUE NOT N
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, account TEXT NOT NULL, exp INTEGER NOT NULL);
 `);
 
-const COLS = new Set(['contacts', 'tables', 'reservations', 'automations', 'log', 'callQueue', 'meta']);
+const COLS = new Set(['contacts', 'tables', 'reservations', 'automations', 'log', 'callQueue', 'waitlist', 'meta']);
 const ROLES = ['Administrador', 'Equipo'];
 db.exec("UPDATE accounts SET role='Administrador' WHERE role IN ('Admin','Propietario','Gerente'); UPDATE accounts SET role='Equipo' WHERE role NOT IN ('Administrador','Equipo');");
 const ADMIN = new Set(['Administrador', 'Admin', 'Propietario', 'Gerente']);
@@ -235,7 +235,7 @@ async function handle(req, res) {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-  if (p === '/healthz') return send(res, 200, 'ok v4');
+  if (p === '/healthz') return send(res, 200, 'ok v5');
 
   /* public API */
   if (p === '/api/public/site' && m === 'GET') {
