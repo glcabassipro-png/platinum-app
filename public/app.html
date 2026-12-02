@@ -693,8 +693,6 @@ VIEWS.hoy=()=>{
  const tonight=S.reservations.filter(r=>r.day===0&&svcOf(r)==='cena'&&!INACTIVE.includes(r.status));
  const covers=tonight.reduce((a,r)=>a+r.covers,0);
  const seats=ACT().reduce((a,t)=>a+t.seats,0);
- const confirmed=tonight.filter(r=>r.wa==='confirmó').length;
- const noShow=S.reservations.filter(r=>r.day===0&&r.status==='no-show').length;
  const slots=[];for(let m=toMin('17:00');m<=toMin('22:00');m+=60)slots.push(m);
  const per=slots.map(m=>tonight.filter(r=>toMin(r.time)>=m&&toMin(r.time)<m+60).reduce((a,r)=>a+r.covers,0));
  const max=Math.max(...per,1);
@@ -706,17 +704,15 @@ VIEWS.hoy=()=>{
  const pend=S.reservations.filter(r=>r.day===0&&r.status==='pendiente').length;
  return `<div class="head"><div><span class="label">${esc(dayLabel(0))}</span><h1>Buenas noches. Así va tu servicio</h1></div>
   <div class="row"><a class="btn" href="#plano">${I.plan} Abrir el plano</a><button class="btn primary" data-action="new-resa">${I.plus} Nueva reservación</button></div></div>
- <div class="grid g4">
+ <div class="grid g2">
   <div class="card kpi"><div class="label">Reservaciones esta noche</div><div class="v tnum">${tonight.length}</div><div class="s">${pend} ${plural(pend,'pendiente')} de confirmar</div></div>
   <div class="card kpi"><div class="label">Personas</div><div class="v tnum">${covers}</div><div class="s">de ${seats} lugares, ${Math.round(covers/seats*100)} %</div></div>
-  <div class="card kpi"><div class="label">Confirmadas por WhatsApp</div><div class="v tnum">${confirmed}/${tonight.length}</div><div class="s">A las demás se les llama 2 h antes</div></div>
-  <div class="card kpi"><div class="label">No-show hoy</div><div class="v tnum">${noShow}</div><div class="s">Seguimiento automático mañana</div></div>
  </div>
  <div class="grid g2">
   <div class="card"><h2>Próximas llegadas</h2><div class="tablewrap stackable" style="border:0"><table class="list" style="min-width:0"><tbody>
    ${next.map(r=>{const c=C(r.contactId);return `<tr class="click" data-action="open-contact" data-id="${c.id}"><td class="tnum"><b>${r.time}</b></td><td class="grow">${esc(fullName(c))} ${c.tags.map(tagHtml).join(' ')}</td><td class="tnum">${r.covers} p.</td><td>${r.tableId?`<b>Mesa ${esc(TL(r.tableId))}</b>`:'<span class="pill p-warn">Sin mesa</span>'}</td><td>${waPill(r.wa)}</td></tr>`}).join('')}
-  </tbody></table></div></div>
-  <div class="card"><h2>Para tener en cuenta esta noche</h2><div class="panel-list">${alerts.map(a=>`<div class="it"><span>${esc(a[1])}</span><span class="pill p-${a[0]}"></span></div>`).join('')}</div>
+  </tbody></table></div>${next.length?'':'<p class="small" style="color:var(--muted)">No hay más llegadas previstas esta noche.</p>'}</div>
+  <div class="card"><h2>Para tener en cuenta esta noche</h2><div class="panel-list">${alerts.map(a=>`<div class="it"><span>${esc(a[1])}</span><span class="pill p-${a[0]}"></span></div>`).join('')||'<p class="small" style="color:var(--muted)">Nada especial: sin alergias, cumpleaños ni reservaciones sin mesa.</p>'}</div>
    <h3 style="margin-top:18px">Personas por hora de llegada</h3>
    <div class="bars">${slots.map((m,i)=>`<div class="b"><em class="tnum">${per[i]||''}</em><i style="height:${per[i]/max*100}%"></i><span>${Math.floor(m/60)} h</span></div>`).join('')}</div>
   </div>
