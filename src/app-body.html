@@ -584,16 +584,23 @@ function editPanel(t){
  <div class="row" style="justify-content:space-between"><button class="btn sm danger" data-action="del-table">Eliminar la mesa</button><button class="btn primary" data-action="tbl-save" data-id="${t.id}">Guardar</button></div>`;
 }
 /* Cambiar de mesa: mesa activa con lugar y sin otra reservación que se cruce (los turnos fijos no aplican a un cambio). */
-function moveOk(r,t){return t&&t.active&&t.seats>=r.covers&&!conflict(t.id,r)}
-function moveTo(r,id){const t=TB(id);if(!moveOk(r,t)){toast(t&&t.seats<r.covers?`La mesa ${t.label} es para ${t.seats} personas como máximo`:`La mesa ${t?t.label:''} no está libre a esa hora`);return false}
+const isoOfDay=d=>{const [y,m,dd]=isoToday().split('-').map(Number);return new Date(Date.UTC(y,m-1,dd+d)).toISOString().slice(0,10)};
+/* Cambiar de mesa. Por defecto, estricto: la hora de la reservación debe ser un turno de la nueva mesa y caer en el horario
+   de apertura (openAt). Con «Hora personalizada» (U.moveTime) se elige otra hora y no se exigen los turnos. */
+const moveTime=r=>U.moveTime||r.time;
+function moveOk(r,t){if(!t||!t.active||t.seats<r.covers)return false;const tm=moveTime(r),c={...r,time:tm};
+ if(S.reservations.some(o=>o!==r&&o.day===r.day&&o.tableId===t.id&&![...INACTIVE,'terminada'].includes(o.status)&&(toMin(o.time)<toMin(tm)?toMin(tm)-toMin(o.time)<dur(o):toMin(o.time)-toMin(tm)<dur(c))))return false;
+ return U.moveTime?true:(slotOk(t,c)&&openAt(isoOfDay(r.day),tm))}
+function moveTo(r,id){const t=TB(id);if(!moveOk(r,t)){toast(t&&t.seats<r.covers?`La mesa ${t.label} es para ${t.seats} personas como máximo`:`La mesa ${t?t.label:''} no tiene turno libre a las ${moveTime(r)}`);return false}
  const w=(S.waitlist||[]).find(x=>x.resId===r.id);if(w)w.tableId=id;
- r.tableId=id;save();toast(`${fullName(C(r.contactId))} pasó a la mesa ${t.label}`);return true}
+ const tm=moveTime(r),ch=tm!==r.time;r.tableId=id;r.time=tm;U.moveTime=null;save();toast(`${fullName(C(r.contactId))} pasó a la mesa ${t.label}${ch?' a las '+tm:''}`);return true}
 function moveTargets(r,from){return ACT().filter(t=>t.id!==from.id&&moveOk(r,t)).sort((a,b)=>(zKey(a)!==zKey(from))-(zKey(b)!==zKey(from))||(a.min>r.covers)-(b.min>r.covers)||a.seats-b.seats||numSort(a,b))}
-function movePick(r,from){const L=moveTargets(r,from);
+function movePick(r,from){const L=moveTargets(r,from),cu=U.moveTime!=null,tm=moveTime(r),shut=cu&&!openAt(isoOfDay(r.day),tm);
  return `<div class="walkin-pick move-pick" id="movePick"><b>Cambiar de mesa · ${esc(fullName(C(r.contactId)))} · ${r.covers}p · ${r.time}</b>
- <div class="small muted">${L.length?'Elige la nueva mesa aquí o tócala en el plano. Solo aparecen las mesas libres a esa hora y con lugar.':'No hay otra mesa libre con lugar para este grupo a esa hora.'}</div>
+ ${cu?`<label class="row small" style="gap:8px">Hora personalizada <input type="time" data-action="move-time" value="${tm}" step="300" style="width:auto"></label>${shut?'<div class="small" style="color:var(--warn,#b45309)">Ojo: esta hora está fuera del horario de apertura.</div>':''}`:''}
+ <div class="small muted">${L.length?(cu?`Mesas libres a las ${tm} con lugar. Elige aquí o tócala en el plano.`:`Mesas con turno libre a las ${tm}. Elige aquí o tócala en el plano.`):(cu?`No hay mesa libre con lugar a las ${tm}.`:`Ninguna otra mesa tiene turno libre a las ${tm}.`)}</div>
  ${L.length?`<div class="nums">${L.map(t=>`<button class="btn ${t.min>r.covers?'dim':''}" data-action="move-to" data-id="${t.id}" title="Mesa ${esc(t.label)} · ${t.min}-${t.seats} personas">${esc(t.label)}<small>${t.min}-${t.seats}p</small></button>`).join('')}</div>`:''}
- <button class="btn sm ghost" data-action="move-cancel">Cancelar</button></div>`}
+ <div class="row" style="gap:6px">${cu?'<button class="btn sm ghost" data-action="move-strict">Volver a los turnos</button>':'<button class="btn sm ghost" data-action="move-custom">Hora personalizada</button>'}<button class="btn sm ghost" data-action="move-cancel">Cancelar</button></div></div>`}
 function tablePanel(t){
  const s=tableState(t);
  const rs=S.reservations.filter(r=>r.day===0&&r.tableId===t.id&&svcOf(r)===U.service).sort((a,b)=>toMin(a.time)-toMin(b.time));
@@ -1174,7 +1181,7 @@ document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.clo
 document.addEventListener('dragend',e=>{if(e.target.closest&&e.target.closest('.wq')){U.armedW=null;document.querySelectorAll('.tbl.nofit,.tbl.drop').forEach(t=>t.classList.remove('nofit','drop'))}});
 function markFit(){if(U.armedW){const w=S.waitlist.find(x=>x.id===U.armedW);document.querySelectorAll('.tbl').forEach(el=>{const t=TB(el.dataset.table);el.classList.toggle('nofit',!!w&&!wFits(t,w))});return}const r=S.reservations.find(x=>x.id===U.armed);document.querySelectorAll('.tbl').forEach(el=>{const t=S.tables.find(x=>x.id===el.dataset.table);el.classList.toggle('nofit',!!r&&(t.seats<r.covers||!slotOk(t,r)||conflict(t.id,r)))})}
 function tableClick(id){
- if(U.move){const r=S.reservations.find(x=>x.id===U.move);U.move=null;U.armed=null;if(r&&id!==r.tableId&&moveTo(r,id))U.selTable=id;render();return}
+ if(U.move){const r=S.reservations.find(x=>x.id===U.move);U.move=null;U.armed=null;if(r&&id!==r.tableId&&moveTo(r,id))U.selTable=id;U.moveTime=null;render();return}
  if(U.armed){const r=S.reservations.find(x=>x.id===U.armed);U.armed=null;if(r)assign(r,id);render();return}
  if(U.armedW){const w=S.waitlist.find(x=>x.id===U.armedW);U.armedW=null;if(w)seatW(w,id);render();return}
  U.selTable=U.selTable===id?null:id;render();
@@ -1219,10 +1226,12 @@ document.addEventListener('click',e=>{
   case 'svc':U.service=b.dataset.v;U.selTable=null;U.now=U.service==='cena'?toMin('20:00'):toMin('15:00');render();break;
   case 'edit-plan':U.edit=!U.edit;U.selTable=null;if(!U.edit)toast('Plano guardado');render();break;
   case 'auto-place':autoPlace();break;
-  case 'close-table':U.selTable=null;U.svWait=false;if(U.move){U.move=null;U.armed=null}render();break;
-  case 'move-start':U.move=id;U.armed=id;U.armedW=null;U.walkinFor=null;render();if(!$('#svWrap'))markFit();$('#movePick')?.scrollIntoView({behavior:'smooth',block:'nearest'});break;
-  case 'move-cancel':U.move=null;U.armed=null;render();break;
-  case 'move-to':{const mr=S.reservations.find(x=>x.id===U.move);U.move=null;U.armed=null;if(mr&&moveTo(mr,id))U.selTable=id;render();break}
+  case 'close-table':U.selTable=null;U.svWait=false;if(U.move){U.move=null;U.armed=null;U.moveTime=null}render();break;
+  case 'move-start':U.move=id;U.moveTime=null;U.armed=id;U.armedW=null;U.walkinFor=null;render();if(!$('#svWrap'))markFit();$('#movePick')?.scrollIntoView({behavior:'smooth',block:'nearest'});break;
+  case 'move-cancel':U.move=null;U.armed=null;U.moveTime=null;render();break;
+  case 'move-custom':{const mr=S.reservations.find(x=>x.id===U.move);U.moveTime=mr?mr.time:null;render();$('#movePick')?.scrollIntoView({behavior:'smooth',block:'nearest'});break}
+  case 'move-strict':U.moveTime=null;render();break;
+  case 'move-to':{const mr=S.reservations.find(x=>x.id===U.move);U.move=null;U.armed=null;if(mr&&moveTo(mr,id))U.selTable=id;U.moveTime=null;render();break}
   case 'sv-exit':svApi().fullscreen();break;
   case 'arrive':r.status='llegó';r.arr=fmt(nowMin());save();toast(`${fullName(C(r.contactId))} ya está en su mesa`);render();break;
   case 'finish':{r.status='terminada';const t=S.tables.find(t=>t.id===r.tableId);t.dirty=false;save();toast(`Mesa ${t.label} libre. El mensaje «Gracias y reseña en Google» saldrá mañana a las 11 h.`);render();break}
@@ -1309,6 +1318,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
  const el=e.target,a=el.dataset.action,id=el.dataset.id;
  if(hChange(el))return;
+ if(a==='move-time'&&/^\d\d:\d\d$/.test(el.value)){U.moveTime=el.value;render();return}
  if(a==='rdate'&&el.value){U.resDay=isoToDay(el.value);render();return}
  if(a==='set-status'){const r=S.reservations.find(x=>x.id===id);r.status=el.value;save();toast(`Estado: ${el.value}`);render()}
  if(a==='set-table'){const r=S.reservations.find(x=>x.id===id);if(!el.value){r.tableId=null;save()}else assign(r,el.value);render()}
