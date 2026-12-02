@@ -1,15 +1,28 @@
 # Platinum app + Caddy (automatic HTTPS).
-# Tokens are generated on first start (see container logs). Optional env: APP_DOMAIN (default app.platinum-kosher.com), SITE_HOSTS.
+# The app downloads the latest code from GitHub (main branch) at every start:
+# to update, just restart the project ("Reiniciar" in Hostinger Docker Manager).
+# Tokens are generated on first start (see container logs). Optional env: APP_DOMAIN, SITE_HOSTS.
 services:
   app:
-    build: .
-    pull_policy: build
+    image: node:22-alpine
     restart: unless-stopped
+    working_dir: /app
+    command:
+      - sh
+      - -c
+      - >
+        mkdir -p /app && cd /app &&
+        (wget -qO /tmp/code.tgz https://codeload.github.com/glcabassipro-png/platinum-app/tar.gz/refs/heads/main
+        && rm -rf /app/* && tar xzf /tmp/code.tgz --strip-components=1 -C /app || echo "code download failed, using previous copy") &&
+        exec node --no-warnings server.js
     environment:
+      - PORT=3000
+      - DATA_DIR=/data
       - SITE_HOSTS=${SITE_HOSTS:-}
       - TZ_RESTAURANT=America/Cancun
     volumes:
       - platinum-data:/data
+      - platinum-code:/app
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -23,4 +36,5 @@ services:
       - app
 volumes:
   platinum-data:
+  platinum-code:
   caddy-data:

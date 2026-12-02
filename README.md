@@ -4,7 +4,7 @@ App de gestión (plano, reservaciones, contactos, recordatorios, equipo) y sitio
 
 - `server.js`: servidor Node 22 sin dependencias (SQLite integrado).
 - `src/`: fuentes de la app y del sitio. `sh tools/build.sh` genera `public/app.html` y `public/sitio.html`.
-- Despliegue: `docker compose up -d --build` con `SETUP_TOKEN` e `IMPORT_TOKEN` definidos. Caddy obtiene el certificado HTTPS solo.
+- Despliegue: Hostinger Docker Manager, «Compose desde URL» con este repo. La app descarga el código de GitHub en cada arranque: para actualizar basta con «Reiniciar» el proyecto.
 - Primera cuenta: abrir `/invitacion?token=<SETUP_TOKEN>`.
 - Datos: volumen `platinum-data` (`/data/platinum.db`).
 
