@@ -1464,7 +1464,7 @@ function resaModal(tableId,time){
  openModal(`<div class="row"><h2>Nueva reservación</h2>${X}</div>
  <label class="field" for="nrC"><span>Cliente</span><select id="nrC"><option value="">Cliente nuevo…</option>${S.contacts.map(c=>`<option value="${c.id}">${esc(fullName(c))} · ${esc(c.phone)}</option>`).join('')}</select></label>
  <div class="grid g2" id="nrNew"><label class="field" for="nrN"><span>Nombre y apellido</span><input type="text" id="nrN" placeholder="Ej. María López" autocomplete="off"></label><label class="field" for="nrP"><span>Teléfono (WhatsApp)</span><input type="tel" id="nrP" placeholder="+52 …"></label></div>
- <div class="grid g2"><label class="field" for="nrD"><span>Día</span><input type="date" id="nrD" value="${isoToday()}" min="${isoToday()}"></label>
+ <div class="grid g2"><label class="field" for="nrD"><span>Día</span><input type="date" id="nrD" value="${isoToday()}" min="${isoToday()}" max="${dayToISO(366)}"></label>
   <label class="field" for="nrK"><span>Personas</span><input type="number" id="nrK" value="${tableId?Math.max(2,TB(tableId).min):2}" min="1" max="20" inputmode="numeric"></label></div>
  <div class="grid g2"><label class="field" for="nrT"><span>Turno</span><select id="nrT"></select></label>
   <label class="field" for="nrTb"><span>Mesa</span><select id="nrTb"></select></label></div>

@@ -344,7 +344,7 @@ async function handle(req, res) {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-  if (p === '/healthz') return send(res, 200, 'ok v7');
+  if (p === '/healthz') return send(res, 200, 'ok v8');
 
   /* public API */
   if (p === '/api/public/site' && m === 'GET') {
@@ -358,7 +358,7 @@ async function handle(req, res) {
     const covers = Math.max(1, Math.min(20, parseInt(b.covers, 10) || 2)); const date = String(b.date || ''), time = String(b.time || '');
     const zone = b.zone === 'in' ? 'Interior' : b.zone === 'out' ? 'Terraza' : null;
     if (!name || digits(phone).length < 10 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return send(res, 400, { error: 'invalid' });
-    if (date < todayISO(0) || date > todayISO(60) || (date === todayISO(0) && toMin(time) < nowMinutes())) return send(res, 400, { error: 'past' });
+    if (date < todayISO(0) || date > todayISO(366) || (date === todayISO(0) && toMin(time) < nowMinutes())) return send(res, 400, { error: 'past' });
     if (!openAt(date, time)) return send(res, 409, { error: 'closed' });
     const table = activeTables().filter(t => t.seats >= covers && t.min <= covers && (!zone || t.zone === zone) && t.slots.includes(time) && !busy(t.id, date, time))
       .sort((a, c) => a.seats - c.seats)[0];
