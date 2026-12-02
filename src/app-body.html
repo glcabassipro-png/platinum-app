@@ -729,8 +729,25 @@ VIEWS.contactos=()=>{
   </tbody></table></div>${all.length>lim?`<div class="row" style="justify-content:center;margin-top:12px"><span class="small muted">${lim} de ${all.length.toLocaleString('es-MX')} · usa la búsqueda para encontrar a alguien</span><button class="btn sm" data-action="cmore">Ver más</button></div>`:''}`;
 };
 
-function waCard(){return `<div class="card auto" style="align-items:center;flex-wrap:wrap"><span class="chan wa">${I.wa}</span><div class="body"><div class="row"><h3>WhatsApp del restaurante</h3><span class="pill p-res">Envío con un toque</span></div>
- <div class="small muted">Los mensajes salen del WhatsApp del teléfono que los envía: en cada reservación, el botón <b>Confirmación</b> o <b>Recordatorio</b> abre WhatsApp con el texto listo. El envío automático (sin tocar nada) necesita conectar la API oficial de WhatsApp Business: todavía no está conectada.</div></div></div>`}
+let WAI=null;async function loadWa(){try{WAI=await api('/api/wa')}catch(e){WAI=false}if(['ajustes','recordatorios'].includes(route()))softRender()}
+function waCard(){
+ const oneTap=`<div class="small muted">Mientras tanto, en cada reservación el botón <b>Confirmación</b> o <b>Recordatorio</b> abre WhatsApp con el texto listo.</div>`;
+ if(!isAdmin())return `<div class="card auto"><span class="chan wa">${I.wa}</span><div class="body"><h3>WhatsApp del restaurante</h3>${oneTap}</div></div>`;
+ if(WAI===null){loadWa();return ''}if(WAI===false)return '';const w=WAI,live=w.ready&&w.configured,st=w.status&&w.status.ok;
+ const pill=live?(st?'<span class="pill p-free">Conectado</span>':'<span class="pill p-warn">Falta escanear el QR</span>'):w.configured?'<span class="pill p-warn">Esperando la ficha del motor</span>':'<span class="pill p-occ">Sin configurar</span>';
+ return `<div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><div class="row"><span class="chan wa">${I.wa}</span><h3 style="margin:0">WhatsApp automático</h3></div>${pill}</div>
+ <p class="small">Envía solo la <b>confirmación</b> de cada reservación nueva y el <b>recordatorio</b> el mismo día, desde el +52 322 124 1247, con los textos de <a href="#recordatorios">Recordatorios</a>. Usa el motor WhatsApp de CliniSell (instancia propia del restaurante).</p>
+ ${w.ready?'':`<div class="notice small" style="margin-bottom:10px">Ya puedes guardar la dirección, la instancia y la clave. Los envíos empiezan cuando las rutas del motor estén conectadas (falta su ficha técnica).</div>`}
+ <div class="grid g2"><label class="field" for="waB"><span>Dirección del motor</span><input type="text" inputmode="url" id="waB" value="${esc(w.base||'https://platinum.clinisell.duckdns.org')}" autocomplete="off"></label>
+  <label class="field" for="waI"><span>ID de la instancia</span><input type="text" id="waI" value="${esc(w.instance)}" autocomplete="off"></label>
+  <label class="field" for="waK"><span>Clave API${w.keyEnd?` (actual: …${esc(w.keyEnd)})`:''}</span><input type="password" id="waK" autocomplete="off" placeholder="${w.keyEnd?'Dejar vacío para no cambiarla':'Pega aquí la clave'}"></label>
+  <label class="field" for="waH"><span>Recordatorio</span><select id="waH">${[1,2,3,4,5,6].map(h=>`<option value="${h}" ${h===w.remindHours?'selected':''}>${h} h antes</option>`).join('')}</select></label>
+  <label class="h-sw"><input type="checkbox" id="waC" ${w.confirm?'checked':''}><span>Enviar la confirmación</span></label>
+  <label class="h-sw"><input type="checkbox" id="waR" ${w.remind?'checked':''}><span>Enviar el recordatorio</span></label></div>
+ <p class="small muted">Límite: ${w.dailyLimit} mensajes al día, con pausas entre cada uno para proteger el número. Hoy: ${w.sentToday}.</p>
+ <div class="row" style="justify-content:flex-end;margin-top:8px">${live?`<button class="btn" data-action="wa-qr">Ver el código QR</button><button class="btn" data-action="wa-test">Enviar una prueba</button>`:''}<button class="btn primary" data-action="wa-save">Guardar</button></div>
+ ${w.log&&w.log.length?`<h3 style="margin-top:14px">Últimos envíos</h3><div class="panel-list small">${w.log.slice(0,10).map(l=>`<div class="it"><span>${esc(new Date(l.at).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} · ${esc(l.what)} · ${esc(l.name||'')}</span><span class="pill p-${l.ok?'free':'occ'}">${l.ok?'Enviado':'Error'}</span></div>`).join('')}</div>`:''}
+ ${oneTap}</div>`}
 VIEWS.recordatorios=()=>{
  const A=U.editAuto&&S.automations.find(a=>a.id===U.editAuto);
  const nCalls=S.callQueue.filter(q=>!q.done).length;
@@ -1314,6 +1331,12 @@ document.addEventListener('click',e=>{
   case 'invite':openModal(`<div class="row"><h2>Invitar a alguien</h2>${X}</div><label class="field" for="ivN"><span>Nombre</span><input type="text" id="ivN"></label><label class="field" for="ivE"><span>Correo</span><input type="email" id="ivE"></label><label class="field" for="ivR"><span>Rol</span><select id="ivR">${ROLES.map(r=>`<option ${r==='Equipo'?'selected':''}>${r}</option>`).join('')}</select></label><div class="row" style="justify-content:flex-end"><button class="btn" data-action="close">Cancelar</button><button class="btn primary" data-action="do-invite">Enviar la invitación</button></div>`);break;
   case 'do-invite':{const n=$('#ivN').value.trim(),em=$('#ivE').value.trim();if(!n||!em){toast('Escribe el nombre y el correo');return}
    api('/api/accounts',{method:'POST',body:{name:n,email:em,role:$('#ivR').value}}).then(j=>{loadAccounts();linkModal(n,j.invite,j.mailed)}).catch(e=>toast(e.status===409?'Ya existe una cuenta con ese correo':'No se pudo crear la invitación'));break}
+  case 'wa-save':{const b={base:$('#waB').value.trim(),instance:$('#waI').value.trim(),confirm:$('#waC').checked,remind:$('#waR').checked,remindHours:+$('#waH').value};const k=$('#waK').value.trim();if(k)b.apiKey=k;
+   api('/api/wa',{method:'POST',body:b}).then(()=>{toast('WhatsApp guardado');WAI=null;softRender()}).catch(()=>toast('No se pudo guardar: revisa la dirección (https://…)'));break}
+  case 'wa-test':{openModal(`<div class="row"><h2>Enviar una prueba</h2>${X}</div><label class="field" for="waT"><span>Número de WhatsApp</span><input type="tel" id="waT" placeholder="+52 …"></label><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" data-action="wa-test-go">Enviar</button></div>`);break}
+  case 'wa-test-go':{const to=$('#waT').value.trim();if(!to){toast('Escribe un número');return}toast('Enviando…');api('/api/wa/test',{method:'POST',body:{to}}).then(j=>{toast(j.ok?'Prueba enviada':'No se pudo enviar: '+(j.error||''));closeOverlay();WAI=null;softRender()}).catch(()=>toast('No se pudo enviar'));break}
+  case 'wa-qr':{openModal(`<div class="row"><h2>Conectar el WhatsApp del restaurante</h2>${X}</div><p class="small">En el teléfono del restaurante: WhatsApp › Dispositivos vinculados › Vincular un dispositivo, y escanea este código.</p><div id="waQr" style="display:grid;place-items:center;min-height:260px">Cargando…</div>`);
+   api('/api/wa/qr').then(j=>{const el=$('#waQr');if(!el)return;const d=j&&j.data;const img=typeof d==='string'?d:d&&(d.qr||d.qrcode||d.image||d.base64);if(j.ok&&img&&/^data:image|^[A-Za-z0-9+/=]{200,}$/.test(img))el.innerHTML=`<img src="${/^data:/.test(img)?img:'data:image/png;base64,'+img}" alt="Código QR" style="width:260px;height:260px">`;else el.textContent=j.ok?'El teléfono ya está conectado.':'No se pudo obtener el código QR.'}).catch(()=>{const el=$('#waQr');if(el)el.textContent='No se pudo obtener el código QR.'});break}
   case 'mail-save':{const b={from:$('#mFrom').value.trim(),fromName:$('#mName').value.trim()};const k=$('#mKey').value.trim();if(k)b.apiKey=k;
    api('/api/mail',{method:'POST',body:b}).then(()=>{toast('Correo guardado');MAIL=null;softRender()}).catch(()=>toast('No se pudo guardar'));break}
   case 'mail-test':{const to=$('#mTo').value.trim();if(!to){toast('Escribe un correo');return}toast('Enviando…');
