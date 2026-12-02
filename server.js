@@ -344,7 +344,7 @@ async function handle(req, res) {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-  if (p === '/healthz') return send(res, 200, 'ok v8');
+  if (p === '/healthz') return send(res, 200, 'ok v9');
 
   /* public API */
   if (p === '/api/public/site' && m === 'GET') {
