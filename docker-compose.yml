@@ -1,12 +1,10 @@
 # Platinum app + Caddy (automatic HTTPS).
-# Required env: SETUP_TOKEN, IMPORT_TOKEN. Optional: APP_DOMAIN (default app.platinum-kosher.com), SITE_HOSTS.
+# Tokens are generated on first start (see container logs). Optional env: APP_DOMAIN (default app.platinum-kosher.com), SITE_HOSTS.
 services:
   app:
     build: .
     restart: unless-stopped
     environment:
-      - SETUP_TOKEN=${SETUP_TOKEN}
-      - IMPORT_TOKEN=${IMPORT_TOKEN}
       - SITE_HOSTS=${SITE_HOSTS:-}
       - TZ_RESTAURANT=America/Cancun
     volumes:

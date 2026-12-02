@@ -11,13 +11,19 @@ const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const PUBLIC = path.join(__dirname, 'public');
 const TZ = process.env.TZ_RESTAURANT || 'America/Cancun';
-const SETUP_TOKEN = process.env.SETUP_TOKEN || '';
-const IMPORT_TOKEN = process.env.IMPORT_TOKEN || '';
 const SITE_HOSTS = (process.env.SITE_HOSTS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 const SECURE_COOKIE = process.env.INSECURE_COOKIE ? '' : '; Secure';
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const db = new DatabaseSync(path.join(DATA_DIR, 'platinum.db'));
+// Secrets: from env, or generated once and kept in the data volume (shown in the container logs).
+function secret(name) {
+  if (process.env[name]) return process.env[name];
+  const f = path.join(DATA_DIR, name.toLowerCase() + '.txt');
+  try { return fs.readFileSync(f, 'utf8').trim(); } catch { const v = require('crypto').randomBytes(24).toString('base64url'); fs.writeFileSync(f, v, { mode: 0o600 }); return v; }
+}
+const SETUP_TOKEN = secret('SETUP_TOKEN');
+const IMPORT_TOKEN = secret('IMPORT_TOKEN');
 db.exec(`
 PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS docs(col TEXT NOT NULL, id TEXT NOT NULL, data TEXT, updated INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(col,id));
@@ -283,7 +289,11 @@ async function handle(req, res) {
 
 http.createServer((req, res) => {
   handle(req, res).catch(e => { if (!res.headersSent) send(res, e.code && e.code < 600 ? e.code : 500, { error: e.code ? e.message : 'server' }); if (!e.code) console.error(e); });
-}).listen(PORT, () => console.log('Platinum listening on', PORT));
+}).listen(PORT, () => {
+  console.log('Platinum listening on', PORT);
+  if (!db.prepare('SELECT 1 FROM accounts LIMIT 1').get()) console.log('Primera cuenta: /invitacion?token=' + SETUP_TOKEN);
+  console.log('Import token: ' + IMPORT_TOKEN);
+});
 
 // limpieza de sesiones vencidas
 setInterval(() => db.prepare('DELETE FROM sessions WHERE exp<?').run(Date.now()), 6 * 3600e3).unref();
