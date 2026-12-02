@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, email TEXT UNIQUE NOT N
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, account TEXT NOT NULL, exp INTEGER NOT NULL);
 `);
 
+for (const col of ['reset TEXT', 'reset_exp INTEGER']) { try { db.exec('ALTER TABLE accounts ADD COLUMN ' + col); } catch (_) {} }
 const COLS = new Set(['contacts', 'tables', 'reservations', 'automations', 'log', 'callQueue', 'waitlist', 'meta']);
 const ROLES = ['Administrador', 'Equipo'];
 db.exec("UPDATE accounts SET role='Administrador' WHERE role IN ('Admin','Propietario','Gerente'); UPDATE accounts SET role='Equipo' WHERE role NOT IN ('Administrador','Equipo');");
@@ -176,12 +177,26 @@ async function sendReservationMail(r) {
   if (res.ok) { const cur = getDoc('reservations', r.id); if (cur) { cur.mailed = Date.now(); putDoc('reservations', r.id, cur); } }
   return res;
 }
-async function sendInviteMail(email, name, inv, origin) {
-  const url = `${origin}/invitacion?token=${inv}`;
-  const body = `<p>Hola ${escH(name)},</p><p>Te invitaron a la app de gestión de <b>${escH(restaurant().name)}</b> (plano, reservaciones y contactos).</p>
-<p><a href="${url}" style="display:inline-block;background:#94661f;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">Crear mi contraseña</a></p>
-<p style="color:#6b6b6b;font-size:13px">El enlace es válido 14 días y funciona una sola vez.</p>`;
-  return sendMail({ to: email, toName: name, subject: 'Tu acceso a la app de Platinum', html: mailHtml('Tu acceso a Platinum', body) });
+const btn = (href, label) => `<p style="margin:18px 0"><a href="${href}" style="display:inline-block;background:#94661f;color:#fff;text-decoration:none;padding:13px 22px;border-radius:8px;font-weight:bold;font-size:16px">${label}</a></p>`;
+async function sendInviteMail(email, name, inv, origin, opt = {}) {
+  const url = `${origin}/invitacion?token=${inv}`; const R = restaurant();
+  const rol = opt.role === 'Administrador' ? 'Administrador: acceso completo (plano, reservaciones, contactos, sitio web, equipo y ajustes)' : 'Equipo: plano, reservaciones y contactos';
+  const body = `<p>Hola ${escH(name)},</p>
+<p>${opt.by ? escH(opt.by) + ' te invitó' : 'Te invitaron'} a la app de gestión de <b>${escH(R.name)}</b>, donde el equipo maneja el plano del restaurante, las reservaciones, la lista de espera y los contactos.</p>
+<p style="margin:0 0 4px"><b>Tu acceso</b></p>
+<table role="presentation" style="background:#faf8f4;border-radius:10px;padding:12px 16px;margin:0 0 6px;font-size:14px"><tr><td>Correo: <b>${escH(email)}</b><br>Rol: ${escH(rol)}</td></tr></table>
+<p style="margin:16px 0 4px"><b>1.</b> Crea tu contraseña (mínimo 8 caracteres):</p>
+${btn(url, 'Crear mi contraseña')}
+<p style="margin:0 0 4px"><b>2.</b> Después entra cuando quieras en <a href="${origin}" style="color:#94661f;font-weight:bold">${escH(origin.replace(/^https?:\/\//, ''))}</a> con tu correo y tu contraseña.</p>
+<p style="margin:12px 0 0;color:#6b6b6b;font-size:13px">Consejo: en el celular, abre la app y elige «Agregar a pantalla de inicio» para tenerla como una aplicación.<br>El enlace para crear la contraseña es válido 14 días y funciona una sola vez. Si caduca, pide uno nuevo a la gerencia.</p>`;
+  return sendMail({ to: email, toName: name, subject: `Tu acceso a la app de ${R.name}`, html: mailHtml(`Bienvenido al equipo de ${R.name}`, body) });
+}
+async function sendResetMail(email, name, tok, origin) {
+  const R = restaurant(); const url = `${origin}/invitacion?token=${tok}`;
+  const body = `<p>Hola ${escH(name)},</p><p>Recibimos una solicitud para cambiar la contraseña de tu acceso a la app de <b>${escH(R.name)}</b> (${escH(email)}).</p>
+${btn(url, 'Elegir una nueva contraseña')}
+<p style="color:#6b6b6b;font-size:13px">El enlace es válido 1 hora y funciona una sola vez. Si no pediste este cambio, ignora este correo: tu contraseña actual sigue funcionando.</p>`;
+  return sendMail({ to: email, toName: name, subject: `Cambia tu contraseña · ${R.name}`, html: mailHtml('Nueva contraseña', body) });
 }
 // New reservations created from the app (via sync) get a confirmation email once.
 function mailNewReservations(ops) {
@@ -235,7 +250,7 @@ async function handle(req, res) {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-  if (p === '/healthz') return send(res, 200, 'ok v5');
+  if (p === '/healthz') return send(res, 200, 'ok v6');
 
   /* public API */
   if (p === '/api/public/site' && m === 'GET') {
@@ -278,10 +293,21 @@ async function handle(req, res) {
     const t = cookies(req).sid; if (t) db.prepare('DELETE FROM sessions WHERE token=?').run(t);
     return send(res, 200, { ok: true }, { 'set-cookie': `sid=; Path=/; Max-Age=0${SECURE_COOKIE}` });
   }
+  if (p === '/api/forgot' && m === 'POST') {
+    if (!rateOk('forgot:' + ip)) return send(res, 429, { error: 'rate' });
+    const b = await readBody(req, 5e3); const email = String(b.email || '').trim().toLowerCase();
+    const a = email && db.prepare('SELECT id,email,name,pass,invite FROM accounts WHERE email=?').get(email);
+    const origin = 'https://' + (req.headers.host || 'app.platinum-kosher.com');
+    if (a && a.pass) { const t = token(); db.prepare('UPDATE accounts SET reset=?, reset_exp=? WHERE id=?').run(t, Date.now() + 3600e3, a.id); sendResetMail(a.email, a.name, t, origin).catch(() => {}); }
+    else if (a && !a.pass) { const inv = token(); db.prepare('UPDATE accounts SET invite=?, invite_exp=? WHERE id=?').run(inv, Date.now() + 14 * 864e5, a.id); sendInviteMail(a.email, a.name, inv, origin).catch(() => {}); }
+    return send(res, 200, { ok: true });
+  }
   if (p === '/api/invite' && m === 'GET') {
     const t = url.searchParams.get('token') || '';
     const noAccounts = !db.prepare('SELECT 1 FROM accounts LIMIT 1').get();
     if (SETUP_TOKEN && noAccounts && t === SETUP_TOKEN) return send(res, 200, { setup: true });
+    const rs = t && db.prepare('SELECT name,email,reset_exp FROM accounts WHERE reset=?').get(t);
+    if (rs && rs.reset_exp > Date.now()) return send(res, 200, { name: rs.name, email: rs.email, reset: true });
     const a = db.prepare('SELECT name,email,invite_exp FROM accounts WHERE invite=?').get(t);
     if (!a || a.invite_exp < Date.now()) return send(res, 404, { error: 'invite' });
     return send(res, 200, { name: a.name, email: a.email });
@@ -295,6 +321,12 @@ async function handle(req, res) {
       if (!/^[^@\s]+@[^@\s]+$/.test(email) || !name) return send(res, 400, { error: 'invalid' });
       const id = uid(); db.prepare('INSERT INTO accounts(id,email,name,role,pass,created) VALUES(?,?,?,?,?,?)').run(id, email, name, 'Administrador', hashPass(pw), Date.now());
       return send(res, 200, { ok: true }, { 'set-cookie': startSession(res, id) });
+    }
+    const rs = b.token && db.prepare('SELECT id,reset_exp FROM accounts WHERE reset=?').get(String(b.token));
+    if (rs && rs.reset_exp > Date.now()) {
+      db.prepare('UPDATE accounts SET pass=?, reset=NULL, reset_exp=NULL WHERE id=?').run(hashPass(pw), rs.id);
+      db.prepare('DELETE FROM sessions WHERE account=?').run(rs.id);
+      return send(res, 200, { ok: true }, { 'set-cookie': startSession(res, rs.id) });
     }
     const a = db.prepare('SELECT id,invite_exp FROM accounts WHERE invite=?').get(String(b.token || ''));
     if (!a || a.invite_exp < Date.now()) return send(res, 404, { error: 'invite' });
@@ -368,14 +400,14 @@ async function handle(req, res) {
       const id = uid(), inv = token();
       db.prepare('INSERT INTO accounts(id,email,name,role,invite,invite_exp,created) VALUES(?,?,?,?,?,?,?)').run(id, email, name, role, inv, Date.now() + 14 * 864e5, Date.now());
       const origin = 'https://' + (req.headers.host || 'app.platinum-kosher.com');
-      const mailed = (await sendInviteMail(email, name, inv, origin)).ok;
+      const mailed = (await sendInviteMail(email, name, inv, origin, { by: me.name, role })).ok;
       return send(res, 200, { id, invite: inv, mailed });
     }
     const am = p.match(/^\/api\/accounts\/([\w-]+)(\/reset)?$/);
     if (am) {
       if (!ADMIN.has(me.role)) return send(res, 403, { error: 'role' });
       const a = db.prepare('SELECT id,role FROM accounts WHERE id=?').get(am[1]); if (!a) return send(res, 404, { error: 'nf' });
-      if (am[2] && m === 'POST') { const inv = token(); db.prepare('UPDATE accounts SET invite=?, invite_exp=? WHERE id=?').run(inv, Date.now() + 14 * 864e5, a.id); const mailed = (await sendInviteMail(a.email, a.name, inv, 'https://' + (req.headers.host || 'app.platinum-kosher.com'))).ok; return send(res, 200, { invite: inv, mailed }); }
+      if (am[2] && m === 'POST') { const inv = token(); db.prepare('UPDATE accounts SET invite=?, invite_exp=? WHERE id=?').run(inv, Date.now() + 14 * 864e5, a.id); const mailed = (await sendInviteMail(a.email, a.name, inv, 'https://' + (req.headers.host || 'app.platinum-kosher.com'), { by: me.name, role: a.role })).ok; return send(res, 200, { invite: inv, mailed }); }
       if (m === 'DELETE') {
         if (a.id === me.id) return send(res, 400, { error: 'self' });
         db.prepare('DELETE FROM sessions WHERE account=?').run(a.id); db.prepare('DELETE FROM accounts WHERE id=?').run(a.id); return send(res, 200, { ok: true });

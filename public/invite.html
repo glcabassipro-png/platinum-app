@@ -20,11 +20,12 @@ const token=new URLSearchParams(location.search).get('token')||'';const $=s=>doc
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 fetch('/api/invite?token='+encodeURIComponent(token)).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
   setup=!!d.setup;
+  if(d.reset){$('#head').innerHTML=`<h1>Nueva contraseña</h1><p>Elige una nueva contraseña para <b>${esc(d.email)}</b>.</p>`}else
   $('#head').innerHTML=setup?'<h1>Crear la cuenta principal</h1><p>Serás administrador de Platinum. Luego podrás invitar a tu equipo.</p>'
     :`<h1>Hola, ${esc(d.name)}</h1><p>Crea tu contraseña para entrar a Platinum con <b>${esc(d.email)}</b>.</p>`;
   $('#fields').innerHTML=(setup?'<label>Tu nombre<input id="name" required autocomplete="name"></label><label style="margin-top:12px">Correo<input id="email" type="email" required autocomplete="email"></label>':'')
     +'<label style="margin-top:12px">Contraseña (mínimo 8 caracteres)<input id="pw" type="password" minlength="8" required autocomplete="new-password"></label><label style="margin-top:12px">Repite la contraseña<input id="pw2" type="password" minlength="8" required autocomplete="new-password"></label><button style="width:100%;margin-top:16px">Entrar</button>';
-}).catch(()=>{$('#head').innerHTML='<h1>Enlace no válido</h1><p>Este enlace ya se usó o caducó. Pide uno nuevo a quien te invitó.</p>'});
+}).catch(()=>{$('#head').innerHTML='<h1>Enlace no válido</h1><p>Este enlace ya se usó o caducó. En la página de inicio de sesión toca «¿Olvidaste tu contraseña?» para recibir uno nuevo.</p>'});
 $('#f').addEventListener('submit',async e=>{e.preventDefault();const pw=$('#pw').value;
   if(pw!==$('#pw2').value){$('#err').textContent='Las contraseñas no coinciden.';return}
   const b={token,password:pw};if(setup){b.name=$('#name').value;b.email=$('#email').value}
