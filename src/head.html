@@ -119,9 +119,24 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .list select{width:auto;padding:4px 8px}
 
 /* Floor plan */
-.plan-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
-.plan-scroll{overflow-x:auto;border-radius:14px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
-.floor{position:relative;aspect-ratio:1000/600;min-width:720px;max-width:100%;width:100%;background-color:var(--floor);background-image:linear-gradient(var(--floor-grid) 1px,transparent 1px),linear-gradient(90deg,var(--floor-grid) 1px,transparent 1px);background-size:2.5% 4.1667%;user-select:none;touch-action:none}
+.plan-layout{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+@media (min-width:1500px){.plan-layout{grid-template-columns:minmax(0,1fr) 300px}}
+.plan-scroll{overflow-x:auto;border-radius:14px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);padding:10px}
+.floors{display:grid;gap:0;align-items:center}
+.floors.portrait{grid-template-columns:1fr;gap:0}
+.floor{position:relative;width:100%;border:2px solid var(--wall);border-radius:8px;background-color:var(--floor);background-image:linear-gradient(var(--floor-grid) 1px,transparent 1px),linear-gradient(90deg,var(--floor-grid) 1px,transparent 1px);background-size:24px 24px;user-select:none;touch-action:none}
+.floor.terrace{background-color:var(--terrace);border-style:dashed}
+.floors:not(.portrait) .floor:first-child{border-top-right-radius:0;border-bottom-right-radius:0}
+.floors:not(.portrait) .floor.terrace{border-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
+.floors.portrait .floor:first-child{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.floors.portrait .floor.terrace{border-top:0;border-top-left-radius:0;border-top-right-radius:0}
+.floor>.zl{position:absolute;display:grid;place-items:center;white-space:nowrap;z-index:1;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);pointer-events:none}
+.fixture.plain{background:transparent;border:0;letter-spacing:.4em;opacity:.8}
+.fixture.doorfx{background:var(--accent);border:0;border-radius:3px;z-index:1}
+.fixture.lbl{letter-spacing:.08em;color:var(--accent);opacity:1}
+.bench.vert{writing-mode:vertical-rl}
+.tbl.wide .top{flex-direction:row;gap:8px}
+.floors.portrait .tbl .info{font-size:.5rem;letter-spacing:-.02em}
 .zone{position:absolute;border:2px solid var(--wall);border-radius:6px}
 .zone .zl{position:absolute;top:6px;left:10px;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .zone.terrace{background:var(--terrace);border-style:dashed}

@@ -74,7 +74,6 @@ a.btn{text-decoration:none;color:inherit}
   .resa-cards td:nth-child(5)[data-l]::before{display:none}
   .card .stackable tr{border-color:var(--line);box-shadow:none}
   /* floor plan: scroll hint, panel follows the tap */
-  .plan-hint{display:block;font-size:.78rem;color:var(--muted);margin:-4px 0 6px}
   .armbar{display:flex;position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:45;align-items:center;gap:10px;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow)}
   .armbar span{flex:1;min-width:0;font-weight:600;font-size:.9rem}
   .armbar .btn{background:transparent;color:inherit;border-color:rgba(255,255,255,.35)}
@@ -108,7 +107,6 @@ a.btn{text-decoration:none;color:inherit}
   .dish .body{flex:1 1 calc(100% - 64px)}
   .dish input.price{margin-inline-start:60px}
 }
-@media (min-width:861px){.plan-hint{display:none}}
 </style>
 <div class="app">
   <aside class="side">
@@ -176,21 +174,32 @@ const GHL_TABLES=[{"id":"GGDGZXT2XvgBITmmJR9A","label":"1","ghl":"Table 1 - Insi
 const SETTINGS0={name:'Platinum Kosher',address:'Calle 28 Nte. con Calle Cozumel, Aldea Thai, Gonzalo Guerrero, Playa del Carmen, Q.R. 77712',phone:'',turn:75,week:'Domingo a jueves 14:00–23:15',friday:'Viernes 11:00–16:00 (menú de Shabat)',saturday:'Sábado cerrado',review:'g.page/r/platinum-kosher',booking:'platinum-kosher.com/reservar'};
 /* Turnos: cada mesa empieza 10 min después de la anterior y rota cada 1 h 15, hasta las 22:00 (hoja de horarios del restaurante) */
 const SLOTS=i=>{const o=[];for(let m=17*60+i*10;m<=22*60;m+=75)o.push(fmt(m));return o};
+/* Plano: cada zona tiene su propio espacio (x,y = centro de la mesa). Adentro 1000×440, afuera 560×600.
+   Adentro: cocina a la izquierda, mesas 1-5 contra la pared, sillón abajo, puerta a la terraza a la derecha.
+   Afuera: la puerta queda a la izquierda, frente a la de adentro. En el celular en vertical todo gira 90° (como los dibujos). */
 const LAYOUT={
- '1':{zone:'Interior',min:1,seats:6,x:152,y:58,shape:'rect',size:[104,56],bench:false,i:0},
- '2':{zone:'Interior',min:1,seats:6,x:284,y:58,shape:'rect',size:[104,56],bench:false,i:1},
- '3':{zone:'Interior',min:1,seats:6,x:416,y:58,shape:'rect',size:[104,56],bench:false,i:2},
- '4':{zone:'Interior',min:1,seats:6,x:548,y:58,shape:'rect',size:[104,56],bench:false,i:3},
- '5':{zone:'Interior',min:1,seats:6,x:680,y:58,shape:'rect',size:[104,56],bench:false,i:4},
- '6':{zone:'Interior',min:1,seats:6,x:308,y:231,shape:'rect',size:[160,50],bench:true,i:5},
- '23':{zone:'Terraza',min:1,seats:6,x:415,y:533,shape:'rect',size:[72,94],bench:false,i:0},
- '24':{zone:'Terraza',min:5,seats:8,x:295,y:533,shape:'rect',size:[72,94],bench:false,i:1},
- '25':{zone:'Terraza',min:5,seats:8,x:175,y:533,shape:'rect',size:[72,94],bench:false,i:2},
- '26':{zone:'Terraza',min:5,seats:8,x:55,y:533,shape:'rect',size:[72,94],bench:false,i:3},
- '27':{zone:'Terraza',min:7,seats:10,x:415,y:401,shape:'rect',size:[62,122],bench:false,i:4},
- '28':{zone:'Terraza',min:7,seats:10,x:671,y:401,shape:'rect',size:[62,122],bench:false,i:5},
- '29':{zone:'Terraza',min:7,seats:10,x:860,y:529,shape:'rect',size:[200,62],bench:false,i:6}};
-const SILLON=()=>[0,1,2,3].map(i=>({id:'sillon'+(i+1),label:'S'+(i+1),ghl:'Mesa sin número junto al sillón (solo clientes sin reservación)',cals:[],online:false,walkin:true,active:true,dirty:false,min:1,seats:4,zone:'Interior',x:490+i*120,y:231,shape:'rect',size:[100,50],bench:true,slots:[]}));
+ '1':{zone:'Interior',min:1,seats:6,x:150,y:60,shape:'rect',size:[110,58],bench:false,i:0},
+ '2':{zone:'Interior',min:1,seats:6,x:290,y:60,shape:'rect',size:[110,58],bench:false,i:1},
+ '3':{zone:'Interior',min:1,seats:6,x:430,y:60,shape:'rect',size:[110,58],bench:false,i:2},
+ '4':{zone:'Interior',min:1,seats:6,x:570,y:60,shape:'rect',size:[110,58],bench:false,i:3},
+ '5':{zone:'Interior',min:1,seats:6,x:710,y:60,shape:'rect',size:[110,58],bench:false,i:4},
+ '6':{zone:'Interior',min:1,seats:6,x:315,y:350,shape:'rect',size:[160,58],bench:true,i:5},
+ '23':{zone:'Terraza',min:1,seats:6,x:455,y:240,shape:'rect',size:[150,60],bench:false,i:0},
+ '24':{zone:'Terraza',min:5,seats:8,x:455,y:338,shape:'rect',size:[150,60],bench:false,i:1},
+ '25':{zone:'Terraza',min:5,seats:8,x:455,y:436,shape:'rect',size:[150,60],bench:false,i:2},
+ '26':{zone:'Terraza',min:5,seats:8,x:455,y:534,shape:'rect',size:[150,60],bench:false,i:3},
+ '27':{zone:'Terraza',min:7,seats:10,x:180,y:470,shape:'rect',size:[250,84],bench:false,i:4},
+ '28':{zone:'Terraza',min:7,seats:10,x:180,y:130,shape:'rect',size:[250,84],bench:false,i:5},
+ '29':{zone:'Terraza',min:7,seats:10,x:455,y:100,shape:'rect',size:[130,160],bench:false,i:6}};
+const SILLON=()=>[0,1,2,3].map(i=>({id:'sillon'+(i+1),label:'S'+(i+1),ghl:'Mesa sin número junto al sillón (solo clientes sin reservación)',cals:[],online:false,walkin:true,active:true,dirty:false,min:1,seats:4,zone:'Interior',x:480+i*118,y:350,shape:'rect',size:[104,58],bench:true,slots:[]}));
+const ZONES={
+ Interior:{W:1000,H:440,label:'Adentro',lb:[890,396,100,34],fx:[
+  {x:14,y:14,w:70,h:76,t:'Lavabo'},{x:14,y:100,w:70,h:196,t:'Cocina'},{x:14,y:306,w:196,h:120,t:'Escalera'},
+  {x:250,y:170,w:560,h:50,t:'Pasillo',plain:1},{x:232,y:398,w:650,h:28,t:'Sillón',bench:1},
+  {x:986,y:160,w:14,h:120,door:1},{x:880,y:195,w:96,h:50,t:'Puerta →',lbl:1}]},
+ Terraza:{W:560,H:600,label:'Terraza',lb:[20,540,200,40],terrace:1,fx:[]}};
+const zKey=t=>t.zone==='Terraza'?'Terraza':'Interior';
+const isPortrait=()=>matchMedia('(max-width:700px)').matches;
 const INACTIVE=['cancelada','no-show'];
 function seed(prod){
  const names=[['Sofía','Hernández'],['Diego','Ramírez'],['Valeria','García'],['Alejandro','López'],['Camila','Martínez'],['Javier','Torres'],['Fernanda','Sánchez'],['Luis','Flores'],['Mariana','Rivera'],['Carlos','Gómez'],['Daniela','Morales'],['Andrés','Ortiz'],['Regina','Castillo'],['Emilio','Vargas'],['Ximena','Reyes'],['Pablo','Jiménez'],['Lucía','Mendoza'],['Rodrigo','Cruz'],['Paula','Aguilar'],['Mateo','Romero'],['Renata','Herrera'],['Santiago','Medina'],['Isabela','Navarro'],['Sebastián','Ruiz']];
@@ -340,6 +349,8 @@ async function boot(){
  if(!S.tables.some(t=>t.id==='sillon1')&&!(S.settings&&S.settings.sillonAdded)){S.tables.push(...SILLON());if(S.settings)S.settings.sillonAdded=true}
  if(!S.automations.length)S.automations=d0.automations;
  if(!S.settings)S.settings=d0.settings;
+ if(!S.settings.planV4){const sl=SILLON();S.tables.forEach(t=>{const L=LAYOUT[t.label],X=sl.find(x=>x.id===t.id),Z=ZONES[zKey(t)];
+  if(X)Object.assign(t,{x:X.x,y:X.y,size:X.size,zone:'Interior'});else if(L&&t.active)Object.assign(t,{x:L.x,y:L.y,size:L.size,zone:L.zone,bench:L.bench});else{t.x=Z.W/2;t.y=Z.H/2}});S.settings.planV4=true}
  if(S.waConn==null)S.waConn=false;
  if(!S.siteOv)S.siteOv=null;
  U.now=nowMin();U.nowLive=true;
@@ -480,7 +491,7 @@ VIEWS.plano=()=>{
   <div class="card" id="planSide">${(()=>{const sel=U.selTable&&S.tables.find(t=>t.id===U.selTable);if(U.edit)return sel?editPanel(sel):tableList();return sel&&sel.active?tablePanel(sel):queueHtml(unassigned)})()}</div>
  </div>`;
 };
-function chairs(t){
+function chairs(t,P){
  const out=[];const n=t.seats;const[w,h]=tSize(t);
  if(t.bench){for(let i=0;i<n;i++)out.push([(i+1)/(n+1)*100,-16])}
  else if(t.shape==='rect'&&h>w){const per=Math.ceil(n/2);for(let i=0;i<per;i++){const y=(i+1)/(per+1)*100;out.push([-16,y]);if(out.length<n)out.push([116,y])}}
@@ -488,23 +499,20 @@ function chairs(t){
  else if(n<=2){out.push([50,-14],[50,114])}
  else if(n===4&&t.shape==='square'){out.push([30,-14],[70,-14],[30,114],[70,114])}
  else{const per=Math.ceil(n/2);for(let i=0;i<per;i++){const x=(i+1)/(per+1)*100;out.push([x,-16]);if(out.length<n)out.push([x,116])}}
- return out.map(([x,y])=>`<span class="chair" style="left:${x}%;top:${y}%"></span>`).join('');
+ return out.map(([x,y])=>P?[100-y,x]:[x,y]).map(([x,y])=>`<span class="chair" style="left:${x}%;top:${y}%"></span>`).join('');
 }
 function tSize(t){if(t.size)return t.size;if(t.shape==='rect')return t.seats>=9?[130,58]:t.seats>=7?[112,58]:[90,58];if(t.seats<=2)return[54,54];return[66,66]}
 function floorHtml(tabs,st){
- const armed=U.armed&&S.reservations.find(r=>r.id===U.armed);
- return `<div class="plan-hint">Desliza el plano hacia los lados para ver todas las mesas.</div><div class="plan-scroll"><div class="floor" id="floor">
-  <div class="zone" style="left:1%;top:2%;width:98%;height:48%"><span class="zl">Adentro</span></div>
-  <div class="fixture" style="left:1.6%;top:3%;width:6.6%;height:10.5%">Lavabo</div>
-  <div class="fixture" style="left:1.6%;top:14.5%;width:6.6%;height:24.5%">Cocina</div>
-  <div class="fixture" style="left:1.6%;top:40%;width:19.4%;height:8.6%">Escalera</div>
-  <div class="fixture" style="left:42%;top:22%;width:50%;height:8%;background:transparent;border:0;letter-spacing:.4em">Pasillo</div>
-  <div class="bench" style="left:22%;top:45.4%;width:76%;height:3.6%">Sillón</div>
-  <div class="zone" style="left:1%;top:53%;width:98%;height:45.5%"><span class="zl">Afuera · terraza</span></div>
-  <div class="fixture" style="left:42%;top:50.2%;width:14%;height:3.6%;background:var(--surface);border-style:dashed">Puerta</div>
-  ${tabs.map((t,i)=>{const s=U.edit?{s:'edit',label:''}:st[i];const [w,h]=tSize(t);const fit=!armed||(t.seats>=armed.covers&&t.min<=armed.covers&&slotOk(t,armed)&&!conflict(t.id,armed));
-   return `<div class="tbl ${t.shape} s-${s.s} ${U.selTable===t.id?'sel':''} ${fit?'':'nofit'}" data-table="${t.id}" role="button" tabindex="0" aria-label="Mesa ${esc(t.label)}, ${t.min} a ${t.seats} personas, ${esc(s.label)}" title="${esc(t.ghl)}" style="left:${t.x/10}%;top:${t.y/6}%;width:${w/10}%;height:${h/6}%">${chairs(t)}<div class="top"><span class="nm">${esc(t.label.split(' · ')[0])}</span><span class="info">${s.s==='free'||U.edit?t.min+'-'+t.seats+' p.':esc(s.label)}</span></div></div>`}).join('')}
- </div></div>`;
+ const armed=U.armed&&S.reservations.find(r=>r.id===U.armed);const P=isPortrait();
+ const panel=k=>{const Z=ZONES[k],W=Z.W,H=Z.H;
+  const box=(x,y,w,h)=>P?`left:${(H-y-h)/H*100}%;top:${x/W*100}%;width:${h/H*100}%;height:${w/W*100}%`:`left:${x/W*100}%;top:${y/H*100}%;width:${w/W*100}%;height:${h/H*100}%`;
+  const fx=Z.fx.map(f=>`<div class="${f.bench?'bench':'fixture'}${f.plain?' plain':''}${f.lbl?' plain lbl':''}${f.door?' doorfx':''}${P&&f.bench?' vert':''}" style="${box(f.x,f.y,f.w,f.h)}">${f.door?'':P&&f.lbl?'Puerta ↓':f.t||''}</div>`).join('');
+  const tbls=tabs.map((t,i)=>[t,i]).filter(([t])=>zKey(t)===k).map(([t,i])=>{const s=U.edit?{s:'edit',label:''}:st[i];const [w,h]=tSize(t);const fit=!armed||(t.seats>=armed.covers&&t.min<=armed.covers&&slotOk(t,armed)&&!conflict(t.id,armed));
+   const pos=P?`left:${(H-t.y)/H*100}%;top:${t.x/W*100}%;width:${h/H*100}%;height:${w/W*100}%`:`left:${t.x/W*100}%;top:${t.y/H*100}%;width:${w/W*100}%;height:${h/H*100}%`;
+   return `<div class="tbl ${t.shape}${!P&&w/h>=2.2?' wide':''} s-${s.s} ${U.selTable===t.id?'sel':''} ${fit?'':'nofit'}" data-table="${t.id}" role="button" tabindex="0" aria-label="Mesa ${esc(t.label)}, ${t.min} a ${t.seats} personas, ${esc(s.label)}" title="${esc(t.ghl)}" style="${pos}">${chairs(t,P)}<div class="top"><span class="nm">${esc(t.label.split(' · ')[0])}</span><span class="info">${s.s==='free'||U.edit?t.min+'-'+t.seats+' p.':esc(s.label)}</span></div></div>`}).join('');
+  return `<div class="floor ${Z.terrace?'terrace':''}" data-zone="${k}" style="aspect-ratio:${P?H+'/'+W:W+'/'+H}"><span class="zl" style="${box(...Z.lb)}">${Z.label}</span>${fx}${tbls}</div>`};
+ const fr=k=>ZONES[k].W/ZONES[k].H;
+ return `<div class="plan-scroll"><div class="floors ${P?'portrait':''}" id="floor" style="${P?'':`grid-template-columns:${fr('Interior').toFixed(3)}fr ${fr('Terraza').toFixed(3)}fr`}">${panel('Interior')}${panel('Terraza')}</div></div>`;
 }
 function timelineHtml(){
  const svc=U.service, start=svc==='cena'?toMin('17:00'):toMin('14:00'), span=14*30;
@@ -899,19 +907,20 @@ function bindPlan(){
  });
  let drag=null;
  floor.addEventListener('pointerdown',e=>{
-  const el=e.target.closest('.tbl');if(!el||!U.edit)return;
-  drag={el,id:el.dataset.table,rect:floor.getBoundingClientRect(),moved:false,sx:e.clientX,sy:e.clientY};el.classList.add('dragging');el.setPointerCapture(e.pointerId);
+  const el=e.target.closest('.tbl');if(!el||!U.edit)return;const pf=el.closest('.floor');
+  drag={el,id:el.dataset.table,rect:pf.getBoundingClientRect(),Z:ZONES[pf.dataset.zone],P:isPortrait(),moved:false,sx:e.clientX,sy:e.clientY};el.classList.add('dragging');el.setPointerCapture(e.pointerId);
  });
  floor.addEventListener('pointermove',e=>{
   if(!drag)return;
   if(Math.abs(e.clientX-drag.sx)+Math.abs(e.clientY-drag.sy)>4)drag.moved=true;
-  const x=Math.max(30,Math.min(970,(e.clientX-drag.rect.left)/drag.rect.width*1000));
-  const y=Math.max(30,Math.min(570,(e.clientY-drag.rect.top)/drag.rect.height*600));
-  const sx=Math.round(x/12.5)*12.5,sy=Math.round(y/12.5)*12.5;
-  drag.el.style.left=sx/10+'%';drag.el.style.top=sy/6+'%';drag.x=sx;drag.y=sy;
+  const{W,H}=drag.Z,fx=(e.clientX-drag.rect.left)/drag.rect.width,fy=(e.clientY-drag.rect.top)/drag.rect.height;
+  const x=Math.max(20,Math.min(W-20,(drag.P?fy:fx)*W)),y=Math.max(20,Math.min(H-20,drag.P?(1-fx)*H:fy*H));
+  const sx=Math.round(x/10)*10,sy=Math.round(y/10)*10;
+  if(drag.P){drag.el.style.left=(H-sy)/H*100+'%';drag.el.style.top=sx/W*100+'%'}else{drag.el.style.left=sx/W*100+'%';drag.el.style.top=sy/H*100+'%'}
+  drag.x=sx;drag.y=sy;
  });
  const end=()=>{if(!drag)return;const t=S.tables.find(t=>t.id===drag.id);
-  if(drag.moved&&drag.x!=null){t.x=drag.x;t.y=drag.y;t.zone=t.y>318?'Terraza':'Interior';save();U.selTable=t.id;render()}else{tableClick(drag.id)}
+  if(drag.moved&&drag.x!=null){t.x=drag.x;t.y=drag.y;save();U.selTable=t.id;render()}else{tableClick(drag.id)}
   drag=null};
  floor.addEventListener('pointerup',end);floor.addEventListener('pointercancel',()=>{drag=null;render()});
  floor.addEventListener('click',e=>{if(U.edit)return;const el=e.target.closest('.tbl');if(el)tableClick(el.dataset.table)});
@@ -920,7 +929,7 @@ function markFit(){const r=S.reservations.find(x=>x.id===U.armed);document.query
 function tableClick(id){
  if(U.armed){const r=S.reservations.find(x=>x.id===U.armed);U.armed=null;if(r)assign(r,id);render();return}
  U.selTable=U.selTable===id?null:id;render();
- if(U.selTable&&isMob())$('#planSide')?.scrollIntoView({behavior:'smooth',block:'start'});
+ if(U.selTable){const ps=$('#planSide');if(ps&&ps.getBoundingClientRect().top>innerHeight-120)ps.scrollIntoView({behavior:'smooth',block:isMob()?'start':'nearest'})}
 }
 const isMob=()=>matchMedia('(max-width:860px)').matches;
 
@@ -960,14 +969,14 @@ document.addEventListener('click',e=>{
    S.reservations.push({id:uid(),contactId:cid,day:0,time:fmt(U.now),covers:Math.max(t.min,Math.min(2,t.seats)),tableId:t.id,status:'llegó',source:'Sin reservación',note:'',wa:'—'});save();toast(`Mesa ${t.label} ocupada`);render();break}
   case 'seats':{const t=S.tables.find(t=>t.id===U.selTable);t.seats=Math.max(1,Math.min(12,t.seats+ +b.dataset.d));t.size=null;if(t.seats>4&&t.shape==='square'){t.shape='rect';t.bench=false}save();render();break}
   case 'del-table':{const h=HIST(U.selTable);if(h){toast(`Esta mesa tiene ${h} ${plural(h,'reservación','reservaciones')} en el historial. Desactívala en lugar de eliminarla para conservarlas.`);break}}if(!b.dataset.ok){b.dataset.ok='1';b.textContent='¿Seguro? Toca otra vez para eliminar';return}S.tables=S.tables.filter(t=>t.id!==U.selTable);S.reservations.forEach(r=>{if(r.tableId===U.selTable)r.tableId=null});U.selTable=null;save();render();break;
-  case 'add-table':{const n=S.tables.map(t=>parseInt(t.label)).filter(x=>!isNaN(x));const lab=String(Math.max(0,...n)+1);const nid='new'+uid();S.tables.push({id:nid,label:lab,ghl:'Mesa nueva (no existe en Go High Level)',cals:[],online:false,active:true,min:1,seats:4,zone:'Interior',x:560,y:175,shape:'square',bench:false,size:null,dirty:false,slots:SLOTS(0)});U.selTable=nid;save();toast(`Mesa ${lab} agregada en el pasillo: arrástrala a su lugar`);render();break}
+  case 'add-table':{const n=S.tables.map(t=>parseInt(t.label)).filter(x=>!isNaN(x));const lab=String(Math.max(0,...n)+1);const nid='new'+uid();S.tables.push({id:nid,label:lab,ghl:'Mesa nueva (no existe en Go High Level)',cals:[],online:false,active:true,min:1,seats:4,zone:'Interior',x:600,y:200,shape:'square',bench:false,size:null,dirty:false,slots:SLOTS(0)});U.selTable=nid;save();toast(`Mesa ${lab} agregada en el pasillo: arrástrala a su lugar`);render();break}
   case 'tbl-edit':U.selTable=id;render();break;
   case 'tbl-active':{const t=S.tables.find(t=>t.id===id);t.active=!t.active;let moved=0;if(!t.active)S.reservations.forEach(r=>{if(r.tableId===t.id&&r.day>=0&&!['terminada','cancelada','no-show'].includes(r.status)){r.prevTable=t.id;r.tableId=null;moved++}});save();toast(t.active?`Mesa ${t.label} activada: ya aparece en el plano`:`Mesa ${t.label} desactivada${moved?`. ${moved} ${plural(moved,'reservación pasó','reservaciones pasaron')} a «Por asignar»`:''}`);render();break}
   case 'tbl-save':{const t=S.tables.find(t=>t.id===id);const lab=$('#teLabel').value.trim();if(!lab){toast('Escribe el número de la mesa');return}if(S.tables.some(o=>o!==t&&o.label===lab)){toast(`Ya existe una mesa ${lab}`);return}
    let mn=Math.max(1,+$('#teMin').value||1),mx=Math.max(1,+$('#teMax').value||1);if(mn>mx)[mn,mx]=[mx,mn];
    const sl=[...new Set(($('#teSlots').value.match(/\d{1,2}:\d{2}/g)||[]).map(x=>fmt(toMin(x))))].sort();
    Object.assign(t,{label:lab,min:mn,seats:mx,zone:$('#teZone').value,shape:$('#teShape').value,bench:$('#teBench').checked,slots:sl});
-   if(t.zone==='Terraza'&&t.y<330)t.y=460;if(t.zone==='Interior'&&t.y>300)t.y=175;
+   {const Z=ZONES[zKey(t)];if(t.x>Z.W-20||t.y>Z.H-20){t.x=Z.W/2;t.y=Z.H/2}}
    save();U.selTable=null;toast(`Mesa ${lab} guardada`);render();break}
   case 'rday':U.resDay=b.dataset.v==='h'?'h':+b.dataset.v;render();break;
   case 'ctag':U.ctag=b.dataset.v;render();break;
@@ -1039,7 +1048,7 @@ document.addEventListener('change',e=>{
  if(a==='set-table'){const r=S.reservations.find(x=>x.id===id);if(!el.value){r.tableId=null;save()}else assign(r,el.value);render()}
  if(a==='role'){api(`/api/accounts/${id}`,{method:'PATCH',body:{role:el.value}}).then(()=>{toast('Rol actualizado');loadAccounts()}).catch(()=>toast('No se pudo cambiar el rol'))}
  if(a==='price'){curMenu().cats[el.dataset.c].items[el.dataset.i].p=Math.max(0,+el.value||0);save();render()}
- if(a==='zone'){S.tables.find(t=>t.id===U.selTable).zone=el.value;save()}
+ if(a==='zone'){const t=S.tables.find(t=>t.id===U.selTable);t.zone=el.value;const Z=ZONES[zKey(t)];t.x=Z.W/2;t.y=Z.H/2;save();render()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='cq'){U.cq=e.target.value;const pos=e.target.selectionStart;render();const n=$('#cq');n.focus();n.setSelectionRange(pos,pos)}});
 document.addEventListener('keydown',e=>{
@@ -1052,6 +1061,7 @@ const mq=window.matchMedia('(max-width:860px)');
 const fixGrid=()=>{const g=$('#billGrid');if(g)g.style.gridTemplateColumns=mq.matches?'1fr':''};
 new MutationObserver(fixGrid).observe($('#page'),{childList:true});
 mq.addEventListener&&mq.addEventListener('change',fixGrid);
+const mqP=window.matchMedia('(max-width:700px)');mqP.addEventListener&&mqP.addEventListener('change',()=>{if(S&&route()==='plano')render()});
 
 document.documentElement.lang='es';
 boot();
