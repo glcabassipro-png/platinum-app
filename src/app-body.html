@@ -611,11 +611,11 @@ VIEWS.contactos=()=>{
  const list=S.contacts.filter(c=>(!q||(fullName(c)+' '+c.phone+' '+c.email).toLowerCase().includes(q))&&(!U.ctag||c.tags.includes(U.ctag)));
  return `<div class="head"><div><h1>Contactos</h1><p>${S.contacts.length.toLocaleString('es-MX')} clientes</p></div>
   <div class="row"><button class="btn" data-action="import">${I.upload} Importar desde Go High Level</button><button class="btn primary" data-action="new-contact">${I.plus} Nuevo contacto</button></div></div>
-  <div class="notice"><b>Migración:</b> los 8 523 contactos de Go High Level se importarán aquí con sus etiquetas, teléfonos e historial.</div>
+  ${S.contacts.length?"":`<div class="notice">Todavía no hay contactos. Llegarán con la importación de Go High Level y con cada reservación del sitio.</div>`}
   <div class="row searchbar"><input type="search" id="cq" placeholder="Buscar nombre, teléfono…" value="${esc(U.cq)}" style="max-width:320px" enterkeyhint="search" autocomplete="off" aria-label="Buscar contactos">
    <div class="chips"><button class="chip" data-action="ctag" data-v="" style="${!U.ctag?'border-style:solid':''}">Todos</button>${tags.map(t=>`<button class="chip" data-action="ctag" data-v="${esc(t)}" style="${U.ctag===t?'border-style:solid':''}">${esc(t)}</button>`).join('')}</div></div>
   <div class="tablewrap stackable"><table class="list"><thead><tr><th>Nombre</th><th>Teléfono</th><th>Etiquetas</th><th>Visitas</th><th>Última visita</th></tr></thead><tbody>
-  ${list.map(c=>`<tr class="click" data-action="open-contact" data-id="${c.id}"><td class="grow"><div class="row" style="flex-wrap:nowrap"><span class="avatar">${esc(c.first[0]+(c.last[0]||''))}</span><div><b>${esc(fullName(c))}</b><div class="small muted">${esc(c.email)}</div></div></div></td><td class="tnum small">${esc(c.phone)}</td><td>${c.tags.map(tagHtml).join(' ')}</td><td class="tnum" data-l="Visitas">${c.visits}</td><td class="small" data-l="Última visita">${c.lv?'hace '+c.lv+' días':'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Ningún contacto coincide.</td></tr>'}
+  ${list.map(c=>`<tr class="click" data-action="open-contact" data-id="${c.id}"><td class="grow"><div class="row" style="flex-wrap:nowrap"><span class="avatar">${esc(c.first[0]+(c.last[0]||''))}</span><div><b>${esc(fullName(c))}</b><div class="small muted">${esc(c.email)}</div></div></div></td><td class="tnum small">${esc(c.phone)}</td><td>${c.tags.map(tagHtml).join(' ')}</td><td class="tnum" data-l="Visitas">${c.visits}</td><td class="small" data-l="Última visita">${lvD(c)?'hace '+lvD(c)+' días':'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Ningún contacto coincide.</td></tr>'}
   </tbody></table></div>`;
 };
 
@@ -803,13 +803,14 @@ function resaModal(tableId,time){
  $('#nrTb').addEventListener('change',e=>{st.table=e.target.value;refresh()});
  refresh();
 }
+function lvD(c){if(c.lastVisit){const d=Math.round((new Date(isoToday()+'T12:00:00')-new Date(c.lastVisit+'T12:00:00'))/864e5);return d>0?d:0}return c.lv||0}
 function contactDrawer(id){
  const c=C(id);
  const rs=S.reservations.filter(r=>r.contactId===id);
- const hist=c.visits?[['hace '+c.lv+' días','Cena · 4 pers.'],['hace '+(c.lv+21)+' días','Cena · 2 pers.'],['hace '+(c.lv+48)+' días','Comida · 3 pers.']].slice(0,Math.min(3,c.visits)):[];
- openDrawer(`<div class="row" style="flex-wrap:nowrap"><span class="avatar" style="width:44px;height:44px;font-size:1rem">${esc(c.first[0]+(c.last[0]||''))}</span><div><h2>${esc(fullName(c))}</h2><div class="small muted">Cliente desde ${c.visits>8?'2023':'2025'} · origen: ${esc(c.source)}</div></div>${X}</div>
+ const hist=[];const since=c.since?new Date(c.since+'T12:00:00').toLocaleDateString('es-MX',{month:'short',year:'numeric'}):'';
+ openDrawer(`<div class="row" style="flex-wrap:nowrap"><span class="avatar" style="width:44px;height:44px;font-size:1rem">${esc(c.first[0]+(c.last[0]||''))}</span><div><h2>${esc(fullName(c))}</h2><div class="small muted">${since?'Cliente desde '+since+' · ':''}origen: ${esc(c.source)}</div></div>${X}</div>
  <div class="row">${c.tags.map(tagHtml).join(' ')}<button class="chip" data-action="add-tag" data-id="${c.id}">+ etiqueta</button></div>
- <div class="grid g3 small"><div><div class="label">Visitas</div><b class="tnum" style="font-size:1.3rem">${c.visits}</b></div><div><div class="label">Última</div><b style="font-size:1.3rem">${c.lv?c.lv+' d':'—'}</b></div></div>
+ <div class="grid g3 small"><div><div class="label">Visitas</div><b class="tnum" style="font-size:1.3rem">${c.visits}</b></div><div><div class="label">Última</div><b style="font-size:1.3rem">${lvD(c)?lvD(c)+' d':'—'}</b></div></div>
  <div class="panel-list small"><div class="it"><span class="muted">Teléfono</span><b class="tnum">${esc(c.phone)}</b></div><div class="it"><span class="muted">Correo</span><b>${esc(c.email)}</b></div></div>
  <div class="row"><button class="btn primary" data-action="wa-compose" data-id="${c.id}">${I.wa} WhatsApp</button><button class="btn" data-action="call" data-id="${c.id}">${I.call} Llamar</button><button class="btn" data-action="new-resa" data-contact="${c.id}">${I.plus} Reservar</button></div>
  <label class="field" for="cNotes"><span>Notas internas</span><textarea id="cNotes" rows="3" placeholder="Preferencias, alergias…">${esc(c.notes)}</textarea></label>
