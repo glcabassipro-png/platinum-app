@@ -366,7 +366,7 @@ const fullName=c=>(c.first+' '+(c.last||'')).trim();
 const LN=c=>c.last||c.first;
 
 /* ---------- UI state ---------- */
-const U={armedW:null,nowLive:true,service:'cena',now:toMin('20:00'),planView:'plan',edit:false,selTable:null,armed:null,resDay:0,cq:'',ctag:'',relTab:'auto',editAuto:null,menuTab:'food',mlang:'es'};
+const U={walkinFor:null,armedW:null,nowLive:true,service:'cena',now:toMin('20:00'),planView:'plan',edit:false,selTable:null,armed:null,resDay:0,cq:'',ctag:'',relTab:'auto',editAuto:null,menuTab:'food',mlang:'es'};
 
 /* ---------- Table status ---------- */
 const dur=r=>S.settings.turn||75;
@@ -577,7 +577,7 @@ function tablePanel(t){
   <div class="row">${s.s!=='occ'?`<button class="btn primary sm" data-action="arrive" data-id="${s.r.id}">Cliente llegó</button>`:`<button class="btn primary sm" data-action="finish" data-id="${s.r.id}">Liberar la mesa</button>`}
   <button class="btn sm" data-action="open-contact" data-id="${c.id}">Ficha del cliente</button>
   <button class="btn sm" data-action="unassign" data-id="${s.r.id}">Quitar de la mesa</button></div>`})():''}
- ${s.s==='free'?(t.walkin?`<div class="row"><button class="btn primary sm" data-action="walkin">Cliente sin reservación</button></div>`:`<div class="row"><button class="btn primary sm" data-action="new-resa" data-table="${t.id}">${I.plus} Reservar esta mesa</button><button class="btn sm" data-action="walkin">Cliente sin reservación</button></div>`):''}
+ ${s.s==='free'&&U.walkinFor===t.id?`<div class="walkin-pick"><b>¿Cuántas personas?</b><div class="nums">${Array.from({length:t.seats},(_,i)=>i+1).map(n=>`<button class="btn ${n>=t.min?'':'dim'}" data-action="walkin-go" data-n="${n}">${n}</button>`).join('')}</div><button class="btn sm ghost" data-action="walkin-cancel">Cancelar</button></div>`:s.s==='free'?(t.walkin?`<div class="row"><button class="btn primary sm" data-action="walkin">Cliente sin reservación</button></div>`:`<div class="row"><button class="btn primary sm" data-action="new-resa" data-table="${t.id}">${I.plus} Reservar esta mesa</button><button class="btn sm" data-action="walkin">Cliente sin reservación</button></div>`):''}
  ${SL(t).length?`<h3 style="margin-top:6px">Turnos de hoy</h3>
  <div class="panel-list small">${[...SL(t).map(h=>({h,r:rs.find(r=>r.time===h&&!INACTIVE.includes(r.status))})),...rs.filter(r=>!SL(t).includes(r.time)||INACTIVE.includes(r.status)).map(r=>({h:r.time,r}))].sort((a,b)=>a.h.localeCompare(b.h)).map(({h,r})=>r?`<div class="it"><span class="tnum"><b>${h}</b> ${esc(fullName(C(r.contactId)))} · ${r.covers}p</span>${statusPill(r.status)}</div>`:`<div class="it ${toMin(h)+dur({})<=U.now?'slot-past':''}"><span class="tnum"><b>${h}</b> <span class="muted">Libre</span></span>${toMin(h)+dur({})<=U.now?'':`<button class="btn sm" data-action="new-resa" data-table="${t.id}" data-time="${h}">Reservar</button>`}</div>`).join('')}</div>`:''}
  ${SL(t).length?'':`<h3 style="margin-top:6px">Reservaciones de ${U.service==='cena'?'la cena':'la comida'}</h3>
@@ -1030,8 +1030,10 @@ document.addEventListener('click',e=>{
   case 'arrive':r.status='llegó';save();toast(`${fullName(C(r.contactId))} ya está en su mesa`);render();break;
   case 'finish':{r.status='terminada';const t=S.tables.find(t=>t.id===r.tableId);t.dirty=false;save();toast(`Mesa ${t.label} libre. El mensaje «Gracias y reseña en Google» saldrá mañana a las 11 h.`);render();break}
   case 'unassign':r.tableId=null;save();render();break;
-  case 'walkin':{const t=S.tables.find(t=>t.id===U.selTable);const cid='c'+uid();S.contacts.push({id:cid,first:'Cliente',last:'sin reservación',phone:'',email:'',tags:[],visits:1,spent:0,lv:0,notes:'',source:'Sin reservación'});
-   S.reservations.push({id:uid(),contactId:cid,day:0,time:fmt(U.now),covers:Math.max(t.min,Math.min(2,t.seats)),tableId:t.id,status:'llegó',source:'Sin reservación',note:'',wa:'—'});save();toast(`Mesa ${t.label} ocupada`);render();break}
+  case 'walkin':U.walkinFor=U.selTable;render();break;
+  case 'walkin-cancel':U.walkinFor=null;render();break;
+  case 'walkin-go':{const t=S.tables.find(t=>t.id===U.selTable);U.walkinFor=null;const n=+b.dataset.n||1;const cid='c'+uid();S.contacts.push({id:cid,first:'Cliente',last:'sin reservación',phone:'',email:'',tags:[],visits:1,spent:0,lv:0,notes:'',source:'Sin reservación'});
+   S.reservations.push({id:uid(),contactId:cid,day:0,time:fmt(U.now),covers:n,tableId:t.id,status:'llegó',source:'Sin reservación',note:'',wa:'—'});save();toast(`Mesa ${t.label} ocupada · ${n} ${plural(n,'persona','personas')}`);render();break}
   case 'seats':{const t=S.tables.find(t=>t.id===U.selTable);t.seats=Math.max(1,Math.min(12,t.seats+ +b.dataset.d));t.size=null;if(t.seats>4&&t.shape==='square'){t.shape='rect';t.bench=false}save();render();break}
   case 'del-table':{const h=HIST(U.selTable);if(h){toast(`Esta mesa tiene ${h} ${plural(h,'reservación','reservaciones')} en el historial. Desactívala en lugar de eliminarla para conservarlas.`);break}}if(!b.dataset.ok){b.dataset.ok='1';b.textContent='¿Seguro? Toca otra vez para eliminar';return}S.tables=S.tables.filter(t=>t.id!==U.selTable);S.reservations.forEach(r=>{if(r.tableId===U.selTable)r.tableId=null});U.selTable=null;save();render();break;
   case 'add-table':{const n=S.tables.map(t=>parseInt(t.label)).filter(x=>!isNaN(x));const lab=String(Math.max(0,...n)+1);const nid='new'+uid();S.tables.push({id:nid,label:lab,ghl:'Mesa nueva (no existe en Go High Level)',cals:[],online:false,active:true,min:1,seats:4,zone:'Interior',x:600,y:200,shape:'square',bench:false,size:null,dirty:false,slots:SLOTS(0)});U.selTable=nid;save();toast(`Mesa ${lab} agregada en el pasillo: arrástrala a su lugar`);render();break}

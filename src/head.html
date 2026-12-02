@@ -119,6 +119,12 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .list select{width:auto;padding:4px 8px}
 
 
+/* Walk-in: número de personas en un toque */
+.walkin-pick{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--accent-soft)}
+.walkin-pick .nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+.walkin-pick .nums .btn{justify-content:center;font-size:1.15rem;font-weight:800;padding:12px 0}
+.walkin-pick .nums .btn.dim{opacity:.55}
+.walkin-pick .ghost{align-self:flex-start}
 /* Lista de espera */
 .waitbar{margin-top:10px;border:2px dashed var(--accent);border-radius:8px;background:var(--accent-soft);padding:10px 12px}
 .card+.waitbar,.head+.waitbar{margin-bottom:16px}
