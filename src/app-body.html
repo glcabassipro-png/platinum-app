@@ -580,6 +580,17 @@ function editPanel(t){
  <p class="small muted" style="margin-top:-6px">Separados por comas. Solo se puede reservar esta mesa a estas horas, en la app y en el sitio web.</p>
  <div class="row" style="justify-content:space-between"><button class="btn sm danger" data-action="del-table">Eliminar la mesa</button><button class="btn primary" data-action="tbl-save" data-id="${t.id}">Guardar</button></div>`;
 }
+/* Cambiar de mesa: mesa activa con lugar y sin otra reservación que se cruce (los turnos fijos no aplican a un cambio). */
+function moveOk(r,t){return t&&t.active&&t.seats>=r.covers&&!conflict(t.id,r)}
+function moveTo(r,id){const t=TB(id);if(!moveOk(r,t)){toast(t&&t.seats<r.covers?`La mesa ${t.label} es para ${t.seats} personas como máximo`:`La mesa ${t?t.label:''} no está libre a esa hora`);return false}
+ const w=(S.waitlist||[]).find(x=>x.resId===r.id);if(w)w.tableId=id;
+ r.tableId=id;save();toast(`${fullName(C(r.contactId))} pasó a la mesa ${t.label}`);return true}
+function moveTargets(r,from){return ACT().filter(t=>t.id!==from.id&&moveOk(r,t)).sort((a,b)=>(zKey(a)!==zKey(from))-(zKey(b)!==zKey(from))||(a.min>r.covers)-(b.min>r.covers)||a.seats-b.seats||numSort(a,b))}
+function movePick(r,from){const L=moveTargets(r,from);
+ return `<div class="walkin-pick move-pick" id="movePick"><b>Cambiar de mesa · ${esc(fullName(C(r.contactId)))} · ${r.covers}p · ${r.time}</b>
+ <div class="small muted">${L.length?'Elige la nueva mesa aquí o tócala en el plano. Solo aparecen las mesas libres a esa hora y con lugar.':'No hay otra mesa libre con lugar para este grupo a esa hora.'}</div>
+ ${L.length?`<div class="nums">${L.map(t=>`<button class="btn ${t.min>r.covers?'dim':''}" data-action="move-to" data-id="${t.id}" title="Mesa ${esc(t.label)} · ${t.min}-${t.seats} personas">${esc(t.label)}<small>${t.min}-${t.seats}p</small></button>`).join('')}</div>`:''}
+ <button class="btn sm ghost" data-action="move-cancel">Cancelar</button></div>`}
 function tablePanel(t){
  const s=tableState(t);
  const rs=S.reservations.filter(r=>r.day===0&&r.tableId===t.id&&svcOf(r)===U.service).sort((a,b)=>toMin(a.time)-toMin(b.time));
@@ -589,10 +600,12 @@ function tablePanel(t){
  ${s.r?(()=>{const c=C(s.r.contactId);return `<div class="notice"><b>${esc(fullName(c))}</b> · ${s.r.covers} pers. · ${s.r.time}<br>${c.tags.map(tagHtml).join(' ')} ${s.r.note?`<div style="margin-top:4px">${esc(s.r.note)}</div>`:''}<div class="small muted" style="margin-top:4px">${esc(c.phone)}</div></div>
   <div class="row">${s.s!=='occ'?`<button class="btn primary sm" data-action="arrive" data-id="${s.r.id}">Cliente llegó</button>`:`<button class="btn primary sm" data-action="finish" data-id="${s.r.id}">Liberar la mesa</button>`}
   <button class="btn sm" data-action="open-contact" data-id="${c.id}">Ficha del cliente</button>
+  <button class="btn sm" data-action="move-start" data-id="${s.r.id}">Cambiar de mesa</button>
   <button class="btn sm" data-action="unassign" data-id="${s.r.id}">Quitar de la mesa</button></div>`})():''}
+ ${(()=>{const mr=U.move&&rs.find(r=>r.id===U.move);return mr?movePick(mr,t):''})()}
  ${s.s==='free'&&U.walkinFor===t.id?`<div class="walkin-pick"><b>¿Cuántas personas?</b><div class="nums">${Array.from({length:t.seats},(_,i)=>i+1).map(n=>`<button class="btn ${n>=t.min?'':'dim'}" data-action="walkin-go" data-n="${n}">${n}</button>`).join('')}</div><button class="btn sm ghost" data-action="walkin-cancel">Cancelar</button></div>`:s.s==='free'?(t.walkin?`<div class="row"><button class="btn primary sm" data-action="walkin">Cliente sin reservación</button></div>`:`<div class="row"><button class="btn primary sm" data-action="new-resa" data-table="${t.id}">${I.plus} Reservar esta mesa</button><button class="btn sm" data-action="walkin">Cliente sin reservación</button></div>`):''}
  ${SL(t).length?`<h3 style="margin-top:6px">Turnos de hoy</h3>
- <div class="panel-list small">${[...SL(t).map(h=>({h,r:rs.find(r=>r.time===h&&!INACTIVE.includes(r.status))})),...rs.filter(r=>!SL(t).includes(r.time)||INACTIVE.includes(r.status)).map(r=>({h:r.time,r}))].sort((a,b)=>a.h.localeCompare(b.h)).map(({h,r})=>r?`<div class="it"><span class="tnum"><b>${h}</b> ${esc(fullName(C(r.contactId)))} · ${r.covers}p</span>${statusPill(r.status)}</div>`:`<div class="it ${toMin(h)+dur({})<=U.now?'slot-past':''}"><span class="tnum"><b>${h}</b> <span class="muted">Libre</span></span>${toMin(h)+dur({})<=U.now?'':`<button class="btn sm" data-action="new-resa" data-table="${t.id}" data-time="${h}">Reservar</button>`}</div>`).join('')}</div>`:''}
+ <div class="panel-list small">${[...SL(t).map(h=>({h,r:rs.find(r=>r.time===h&&!INACTIVE.includes(r.status))})),...rs.filter(r=>!SL(t).includes(r.time)||INACTIVE.includes(r.status)).map(r=>({h:r.time,r}))].sort((a,b)=>a.h.localeCompare(b.h)).map(({h,r})=>r?`<div class="it"><span class="tnum"><b>${h}</b> ${esc(fullName(C(r.contactId)))} · ${r.covers}p</span><span class="row" style="gap:6px">${statusPill(r.status)}${[...INACTIVE,'terminada'].includes(r.status)||(s.r&&s.r.id===r.id)?'':`<button class="btn sm ghost" data-action="move-start" data-id="${r.id}">Mover</button>`}</span></div>`:`<div class="it ${toMin(h)+dur({})<=U.now?'slot-past':''}"><span class="tnum"><b>${h}</b> <span class="muted">Libre</span></span>${toMin(h)+dur({})<=U.now?'':`<button class="btn sm" data-action="new-resa" data-table="${t.id}" data-time="${h}">Reservar</button>`}</div>`).join('')}</div>`:''}
  ${SL(t).length?'':`<h3 style="margin-top:6px">Reservaciones de ${U.service==='cena'?'la cena':'la comida'}</h3>
  <div class="panel-list small">${rs.length?rs.map(r=>`<div class="it"><span class="tnum"><b>${r.time}</b> ${esc(fullName(C(r.contactId)))} · ${r.covers}p</span>${statusPill(r.status)}</div>`).join(''):'<div class="muted">Ninguna.</div>'}</div>`}`;
 }
@@ -973,7 +986,7 @@ function svApi(){return{
   return{s:s.s,r:{id:r.id,adults:Math.max(1,(+r.covers||1)-k),kids:k,babies:b,mins:Math.max(0,U.now-from),time:r.time,wid:w&&w.status==='sentado'?w.id:null}}},
  wait:()=>WAITING().map(w=>({id:w.id,adults:+w.adults||1,kids:+w.kids||0,babies:+w.babies||0})),
  sel:()=>U.selTable,
- fit:id=>{const t=TB(id);if(!t)return null;if(U.armedW){const w=S.waitlist.find(x=>x.id===U.armedW);return w?wFits(t,w):null}if(U.armed){const r=S.reservations.find(x=>x.id===U.armed);return r?(t.active&&t.seats>=r.covers&&slotOk(t,r)&&!conflict(t.id,r)):null}return null},
+ fit:id=>{const t=TB(id);if(!t)return null;if(U.move){const r=S.reservations.find(x=>x.id===U.move);return r?(t.id===r.tableId||moveOk(r,t)):null}if(U.armedW){const w=S.waitlist.find(x=>x.id===U.armedW);return w?wFits(t,w):null}if(U.armed){const r=S.reservations.find(x=>x.id===U.armed);return r?(t.active&&t.seats>=r.covers&&slotOk(t,r)&&!conflict(t.id,r)):null}return null},
  click:id=>{U.svWait=false;tableClick(id)},
  waitClick:()=>{U.selTable=null;if(!SV.fs){U.svWait=false;render();$('#waitbar')?.scrollIntoView({behavior:'smooth',block:'center'});return}U.svWait=!U.svWait;render()},
  fullscreen:()=>{SV.fs=!SV.fs;SV.wrap.classList.toggle('fs',SV.fs);SV.wrap.querySelector('.sv-exit').hidden=!SV.fs;if(!SV.fs&&U.svWait){U.svWait=false;render()}try{if(SV.fs&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!SV.fs&&document.fullscreenElement)document.exitFullscreen()}catch(_){}setTimeout(()=>SV.mod&&SV.mod.resize(),60)}
@@ -1029,6 +1042,7 @@ document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.clo
 document.addEventListener('dragend',e=>{if(e.target.closest&&e.target.closest('.wq')){U.armedW=null;document.querySelectorAll('.tbl.nofit,.tbl.drop').forEach(t=>t.classList.remove('nofit','drop'))}});
 function markFit(){if(U.armedW){const w=S.waitlist.find(x=>x.id===U.armedW);document.querySelectorAll('.tbl').forEach(el=>{const t=TB(el.dataset.table);el.classList.toggle('nofit',!!w&&!wFits(t,w))});return}const r=S.reservations.find(x=>x.id===U.armed);document.querySelectorAll('.tbl').forEach(el=>{const t=S.tables.find(x=>x.id===el.dataset.table);el.classList.toggle('nofit',!!r&&(t.seats<r.covers||!slotOk(t,r)||conflict(t.id,r)))})}
 function tableClick(id){
+ if(U.move){const r=S.reservations.find(x=>x.id===U.move);U.move=null;U.armed=null;if(r&&id!==r.tableId&&moveTo(r,id))U.selTable=id;render();return}
  if(U.armed){const r=S.reservations.find(x=>x.id===U.armed);U.armed=null;if(r)assign(r,id);render();return}
  if(U.armedW){const w=S.waitlist.find(x=>x.id===U.armedW);U.armedW=null;if(w)seatW(w,id);render();return}
  U.selTable=U.selTable===id?null:id;render();
@@ -1072,7 +1086,10 @@ document.addEventListener('click',e=>{
   case 'svc':U.service=b.dataset.v;U.selTable=null;U.now=U.service==='cena'?toMin('20:00'):toMin('15:00');render();break;
   case 'edit-plan':U.edit=!U.edit;U.selTable=null;if(!U.edit)toast('Plano guardado');render();break;
   case 'auto-place':autoPlace();break;
-  case 'close-table':U.selTable=null;U.svWait=false;render();break;
+  case 'close-table':U.selTable=null;U.svWait=false;if(U.move){U.move=null;U.armed=null}render();break;
+  case 'move-start':U.move=id;U.armed=id;U.armedW=null;U.walkinFor=null;render();if(!$('#svWrap'))markFit();$('#movePick')?.scrollIntoView({behavior:'smooth',block:'nearest'});break;
+  case 'move-cancel':U.move=null;U.armed=null;render();break;
+  case 'move-to':{const mr=S.reservations.find(x=>x.id===U.move);U.move=null;U.armed=null;if(mr&&moveTo(mr,id))U.selTable=id;render();break}
   case 'sv-exit':svApi().fullscreen();break;
   case 'arrive':r.status='llegó';r.arr=fmt(nowMin());save();toast(`${fullName(C(r.contactId))} ya está en su mesa`);render();break;
   case 'finish':{r.status='terminada';const t=S.tables.find(t=>t.id===r.tableId);t.dirty=false;save();toast(`Mesa ${t.label} libre. El mensaje «Gracias y reseña en Google» saldrá mañana a las 11 h.`);render();break}
