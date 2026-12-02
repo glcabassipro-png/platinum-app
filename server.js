@@ -107,6 +107,94 @@ function applyOps(ops) {
 }
 function all(col) { return db.prepare('SELECT data FROM docs WHERE col=? AND deleted=0').all(col).map(r => JSON.parse(r.data)); }
 
+/* ---------- email (Brevo) ---------- */
+db.exec('CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)');
+const kvGet = k => { const r = db.prepare('SELECT v FROM kv WHERE k=?').get(k); return r ? JSON.parse(r.v) : null; };
+const kvSet = (k, v) => db.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
+const mailCfg = () => kvGet('mail') || {};
+const restaurant = () => {
+  const s = ((getDoc('meta', 'settings') || {}).v) || {};
+  return { name: s.name || 'Platinum Kosher', address: s.address || 'Playa del Carmen, Q.R.', phone: s.phone || '', wa: '523221241247' };
+};
+const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function mailHtml(title, bodyHtml, dir = 'ltr') {
+  const R = restaurant();
+  return `<!doctype html><html dir="${dir}"><body style="margin:0;background:#f3f1ec;font-family:Helvetica,Arial,sans-serif;color:#1b1b1b">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" style="max-width:520px;background:#ffffff;border-radius:14px;overflow:hidden">
+<tr><td style="background:#111;padding:22px 28px;color:#fff;font-family:Georgia,serif;font-size:26px;letter-spacing:3px">Platinum</td></tr>
+<tr><td style="padding:28px;font-size:15px;line-height:1.55"><h1 style="font-family:Georgia,serif;font-weight:normal;font-size:22px;margin:0 0 14px">${title}</h1>${bodyHtml}</td></tr>
+<tr><td style="padding:18px 28px;background:#faf8f4;color:#6b6b6b;font-size:12px">${escH(R.name)} · ${escH(R.address)}</td></tr>
+</table></td></tr></table></body></html>`;
+}
+async function sendMail({ to, toName, subject, html, attachments }) {
+  const c = mailCfg();
+  if (!c.apiKey || !c.from) return { ok: false, error: 'not-configured' };
+  try {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST', headers: { 'api-key': c.apiKey, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: { email: c.from, name: c.fromName || restaurant().name }, to: [{ email: to, name: toName || undefined }], subject, htmlContent: html, ...(attachments ? { attachment: attachments } : {}) })
+    });
+    const txt = await r.text();
+    if (!r.ok) { kvSet('mailLastError', { at: Date.now(), status: r.status, msg: txt.slice(0, 300) }); return { ok: false, error: 'brevo', status: r.status, detail: txt.slice(0, 300) }; }
+    kvSet('mailLastOk', { at: Date.now() });
+    return { ok: true };
+  } catch (e) { kvSet('mailLastError', { at: Date.now(), msg: String(e.message || e) }); return { ok: false, error: 'network' }; }
+}
+const icsDate = (date, time, addMin = 0) => {
+  // Cancun is UTC-5 all year
+  const [y, mo, d] = date.split('-').map(Number); const [h, mi] = time.split(':').map(Number);
+  const t = new Date(Date.UTC(y, mo - 1, d, h + 5, mi + addMin));
+  return t.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+};
+const icsEsc = s => String(s || '').replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
+function reservationIcs(r, c) {
+  const R = restaurant(); const dur = TURN() + 15;
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Platinum Kosher//Reservas//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    `UID:${r.id}@platinum-kosher.com`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`,
+    `DTSTART:${icsDate(r.date, r.time)}`, `DTEND:${icsDate(r.date, r.time, dur)}`,
+    `SUMMARY:${icsEsc(R.name + ' · ' + r.covers + ' pers.')}`, `LOCATION:${icsEsc(R.address)}`,
+    `DESCRIPTION:${icsEsc((c.first || '') + ' · ' + r.covers + ' pers. · WhatsApp +' + R.wa)}`,
+    'BEGIN:VALARM', 'TRIGGER:-PT3H', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(R.name)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'];
+  return lines.join('\r\n');
+}
+const T = {
+  es: { subj: 'Tu reservación en Platinum está confirmada', h: 'Reservación confirmada', hi: n => `Hola ${n},`, line: 'Te esperamos:', ppl: 'personas', add: 'Agrega la reservación a tu calendario con el archivo adjunto.', change: 'Para cambiar o cancelar, escríbenos por WhatsApp.', wa: 'Escribir por WhatsApp', loc: 'es-MX' },
+  en: { subj: 'Your table at Platinum is confirmed', h: 'Reservation confirmed', hi: n => `Hi ${n},`, line: 'We look forward to seeing you:', ppl: 'guests', add: 'Add it to your calendar with the attached file.', change: 'To change or cancel, message us on WhatsApp.', wa: 'Message us on WhatsApp', loc: 'en-US' },
+  he: { subj: 'ההזמנה שלך בפלטינום אושרה', h: 'ההזמנה אושרה', hi: n => `שלום ${n},`, line: 'נשמח לראותך:', ppl: 'סועדים', add: 'אפשר להוסיף את ההזמנה ליומן עם הקובץ המצורף.', change: 'לשינוי או ביטול, כתבו לנו בוואטסאפ.', wa: 'לכתוב בוואטסאפ', loc: 'he-IL' }
+};
+async function sendReservationMail(r) {
+  const c = getDoc('contacts', r.contactId); if (!c || !c.email || !/@/.test(c.email)) return { ok: false, error: 'no-email' };
+  const L = T[r.lang] || T.es; const R = restaurant();
+  const [y, mo, d] = r.date.split('-').map(Number);
+  const when = new Date(Date.UTC(y, mo - 1, d, 12)).toLocaleDateString(L.loc, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const body = `<p>${escH(L.hi(c.first || ''))}</p><p>${L.line}</p>
+<table role="presentation" style="background:#faf8f4;border-radius:10px;padding:14px 18px;margin:0 0 16px;font-size:16px"><tr><td><b>${escH(when)}</b><br>${escH(r.time)} · ${r.covers} ${L.ppl}<br><span style="color:#6b6b6b;font-size:14px">${escH(R.address)}</span></td></tr></table>
+<p>${L.add}<br>${L.change}</p><p><a href="https://wa.me/${R.wa}" style="display:inline-block;background:#1e9e55;color:#fff;text-decoration:none;padding:11px 18px;border-radius:8px;font-weight:bold">${L.wa}</a></p>`;
+  const ics = Buffer.from(reservationIcs(r, c)).toString('base64');
+  const res = await sendMail({ to: c.email, toName: [c.first, c.last].filter(Boolean).join(' '), subject: L.subj, html: mailHtml(L.h, body, r.lang === 'he' ? 'rtl' : 'ltr'), attachments: [{ name: 'platinum-reservacion.ics', content: ics }] });
+  if (res.ok) { const cur = getDoc('reservations', r.id); if (cur) { cur.mailed = Date.now(); putDoc('reservations', r.id, cur); } }
+  return res;
+}
+async function sendInviteMail(email, name, inv, origin) {
+  const url = `${origin}/invitacion?token=${inv}`;
+  const body = `<p>Hola ${escH(name)},</p><p>Te invitaron a la app de gestión de <b>${escH(restaurant().name)}</b> (plano, reservaciones y contactos).</p>
+<p><a href="${url}" style="display:inline-block;background:#94661f;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">Crear mi contraseña</a></p>
+<p style="color:#6b6b6b;font-size:13px">El enlace es válido 14 días y funciona una sola vez.</p>`;
+  return sendMail({ to: email, toName: name, subject: 'Tu acceso a la app de Platinum', html: mailHtml('Tu acceso a Platinum', body) });
+}
+// New reservations created from the app (via sync) get a confirmation email once.
+function mailNewReservations(ops) {
+  if (!mailCfg().apiKey) return;
+  const today = todayISO(0);
+  for (const op of ops) {
+    if (op.col !== 'reservations' || !op.data || op.data.mailed || op.data.source === 'Go High Level') continue;
+    const r = op.data; if (r.date < today || r.status !== 'confirmada') continue;
+    if (kvGet('mailed:' + r.id)) continue; kvSet('mailed:' + r.id, 1);
+    sendReservationMail(r).catch(() => {});
+  }
+}
+
 /* ---------- public booking ---------- */
 function activeTables() { return all('tables').filter(t => t.active).map(t => ({ id: t.id, label: t.label, zone: t.zone, min: t.min, seats: t.seats, slots: t.slots || [] })); }
 const TURN = () => ((getDoc('meta', 'settings') || {}).v || {}).turn || 75;
@@ -147,7 +235,7 @@ async function handle(req, res) {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-  if (p === '/healthz') return send(res, 200, 'ok v3');
+  if (p === '/healthz') return send(res, 200, 'ok v4');
 
   /* public API */
   if (p === '/api/public/site' && m === 'GET') {
@@ -174,6 +262,7 @@ async function handle(req, res) {
     } else if (email && !c.email) { c.email = email; putDoc('contacts', c.id, c); }
     const r = { id: uid(), contactId: c.id, date, time, covers, tableId: table.id, status: 'confirmada', source: 'Sitio web', note: notes, wa: '—', lang: ['es', 'en', 'he'].includes(b.lang) ? b.lang : 'es', created: Date.now() };
     putDoc('reservations', r.id, r);
+    if (email) { kvSet('mailed:' + r.id, 1); sendReservationMail(r).catch(() => {}); }
     return send(res, 200, { ok: true, table: table.label });
   }
 
@@ -243,8 +332,29 @@ async function handle(req, res) {
     }
     if (p === '/api/sync' && m === 'POST') {
       const b = await readBody(req); const ops = Array.isArray(b.ops) ? b.ops : [];
-      applyOps(ops);
+      const fresh = ops.filter(o => o && o.col === 'reservations' && o.data && !getDoc('reservations', o.id));
+      applyOps(ops); mailNewReservations(fresh);
       return send(res, 200, { ok: true, at: clock });
+    }
+    if (p === '/api/mail' && m === 'GET') {
+      if (!ADMIN.has(me.role)) return send(res, 403, { error: 'role' });
+      const c = mailCfg(); return send(res, 200, { configured: !!(c.apiKey && c.from), from: c.from || '', fromName: c.fromName || '', keyEnd: c.apiKey ? c.apiKey.slice(-4) : '', lastOk: kvGet('mailLastOk'), lastError: kvGet('mailLastError') });
+    }
+    if (p === '/api/mail' && m === 'POST') {
+      if (!ADMIN.has(me.role)) return send(res, 403, { error: 'role' });
+      const b = await readBody(req, 5e3); const c = mailCfg();
+      if (typeof b.apiKey === 'string' && b.apiKey.trim()) c.apiKey = b.apiKey.trim();
+      if (typeof b.from === 'string') c.from = b.from.trim().toLowerCase();
+      if (typeof b.fromName === 'string') c.fromName = b.fromName.trim().slice(0, 80);
+      kvSet('mail', c); return send(res, 200, { ok: true });
+    }
+    if (p === '/api/mail/test' && m === 'POST') {
+      if (!ADMIN.has(me.role)) return send(res, 403, { error: 'role' });
+      const b = await readBody(req, 5e3); const to = String(b.to || me.email);
+      const r = { id: 'test-' + uid(), date: todayISO(1), time: '20:00', covers: 2, lang: 'es' };
+      const ics = Buffer.from(reservationIcs(r, { first: me.name })).toString('base64');
+      const out = await sendMail({ to, toName: me.name, subject: 'Prueba de correo · Platinum', html: mailHtml('Correo de prueba', '<p>Si recibes este correo, los envíos de Platinum funcionan. El archivo adjunto es un ejemplo de invitación de calendario.</p>'), attachments: [{ name: 'prueba.ics', content: ics }] });
+      return send(res, out.ok ? 200 : 502, out);
     }
     if (p === '/api/accounts' && m === 'GET') {
       return send(res, 200, db.prepare('SELECT id,email,name,role,last,invite IS NOT NULL AS pending FROM accounts ORDER BY created').all());
@@ -257,13 +367,15 @@ async function handle(req, res) {
       if (db.prepare('SELECT 1 FROM accounts WHERE email=?').get(email)) return send(res, 409, { error: 'exists' });
       const id = uid(), inv = token();
       db.prepare('INSERT INTO accounts(id,email,name,role,invite,invite_exp,created) VALUES(?,?,?,?,?,?,?)').run(id, email, name, role, inv, Date.now() + 14 * 864e5, Date.now());
-      return send(res, 200, { id, invite: inv });
+      const origin = 'https://' + (req.headers.host || 'app.platinum-kosher.com');
+      const mailed = (await sendInviteMail(email, name, inv, origin)).ok;
+      return send(res, 200, { id, invite: inv, mailed });
     }
     const am = p.match(/^\/api\/accounts\/([\w-]+)(\/reset)?$/);
     if (am) {
       if (!ADMIN.has(me.role)) return send(res, 403, { error: 'role' });
       const a = db.prepare('SELECT id,role FROM accounts WHERE id=?').get(am[1]); if (!a) return send(res, 404, { error: 'nf' });
-      if (am[2] && m === 'POST') { const inv = token(); db.prepare('UPDATE accounts SET invite=?, invite_exp=? WHERE id=?').run(inv, Date.now() + 14 * 864e5, a.id); return send(res, 200, { invite: inv }); }
+      if (am[2] && m === 'POST') { const inv = token(); db.prepare('UPDATE accounts SET invite=?, invite_exp=? WHERE id=?').run(inv, Date.now() + 14 * 864e5, a.id); const mailed = (await sendInviteMail(a.email, a.name, inv, 'https://' + (req.headers.host || 'app.platinum-kosher.com'))).ok; return send(res, 200, { invite: inv, mailed }); }
       if (m === 'DELETE') {
         if (a.id === me.id) return send(res, 400, { error: 'self' });
         db.prepare('DELETE FROM sessions WHERE account=?').run(a.id); db.prepare('DELETE FROM accounts WHERE id=?').run(a.id); return send(res, 200, { ok: true });

@@ -320,6 +320,7 @@ function showLogin(){
   try{await api('/api/login',{method:'POST',body:{email:$('#lgE').value,password:$('#lgP').value}});location.reload()}
   catch(er){$('#lgErr').hidden=false;$('#lgErr').textContent=er.status===429?'Demasiados intentos. Espera un momento.':'Correo o contraseña incorrectos.';btn.disabled=false}});
 }
+let MAIL=null;async function loadMail(){try{MAIL=await api('/api/mail')}catch(e){MAIL=false}if(route()==='ajustes')softRender()}
 async function loadAccounts(){try{ACCOUNTS=await api('/api/accounts')}catch(e){ACCOUNTS=[]}if(route()==='equipo')softRender()}
 const isAdmin=()=>ME&&['Administrador','Admin','Propietario','Gerente'].includes(ME.role);
 function sideFoot(){$('#sideFoot').innerHTML=ME?`Sesión: <b style="color:var(--side-hi)">${esc(ME.name)}</b> · ${esc(ME.role)}<br><button type="button" data-action="logout">Cerrar sesión</button>`:''}
@@ -754,17 +755,26 @@ VIEWS.equipo=()=>`<div class="head"><div><h1>Equipo</h1><p>Cada persona tiene su
   <td data-l="Rol">${canEdit?`<select data-action="role" data-id="${u.id}" aria-label="Rol">${ROLES.map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select>`:`<b>${esc(u.role)}</b>`}</td><td class="small" data-l="Última conexión">${u.pending?'<span class="pill p-warn">Invitación pendiente</span>':ago(u.last)}</td>
   <td>${canEdit?`<span class="row" style="flex-wrap:nowrap"><button class="btn sm" data-action="reset-link" data-id="${u.id}">Nuevo enlace</button><button class="btn sm danger" data-action="del-user" data-id="${u.id}">Quitar</button></span>`:''}</td></tr>`}).join('')}</tbody></table></div>
  <div class="tablewrap"><table class="list matrix"><thead><tr><th>Lo que puede hacer cada rol</th>${ROLES.map(r=>`<th>${r}</th>`).join('')}</tr></thead><tbody>${PERMS.map(([l,v])=>`<tr><td>${l}</td>${v.map(x=>`<td class="${x?'ok':'no'}">${x?'✓':'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-function linkModal(name,inv){const url=`${location.origin}/invitacion?token=${inv}`;openModal(`<div class="row"><h2>Enlace de acceso para ${esc(name)}</h2>${X}</div>
- <p class="small">Envía este enlace a ${esc(name)}. Con él elige su propia contraseña. Es válido 14 días y solo funciona una vez.</p>
+function linkModal(name,inv,mailed){const url=`${location.origin}/invitacion?token=${inv}`;openModal(`<div class="row"><h2>Enlace de acceso para ${esc(name)}</h2>${X}</div>
+ ${mailed?`<div class="notice small">Invitación enviada por correo a ${esc(name)}. También puedes enviarle este enlace.</div>`:''}<p class="small">Envía este enlace a ${esc(name)}. Con él elige su propia contraseña. Es válido 14 días y solo funciona una vez.</p>
  <label class="field" for="invUrl"><span>Enlace</span><input type="text" id="invUrl" value="${esc(url)}" readonly></label>
  <div class="row" style="justify-content:flex-end"><a class="btn" href="https://wa.me/?text=${encodeURIComponent('Tu acceso a la app de Platinum: '+url)}" target="_blank" rel="noopener">${I.wa} Enviar por WhatsApp</a><button class="btn primary" data-action="copy-link">Copiar</button></div>`)}
 
 
+function mailCard(){if(!isAdmin())return '';if(MAIL===null){loadMail();return ''}if(MAIL===false)return '';const m=MAIL;
+ return `<div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h3>Correo electrónico (Brevo)</h3><span class="pill p-${m.configured?'free':'occ'}">${m.configured?'Activo':'Sin configurar'}</span></div>
+ <p class="small">Sirve para enviar las invitaciones del equipo y la confirmación de cada reservación al cliente, con la invitación para su calendario.</p>
+ <div class="grid g2"><label class="field" for="mKey"><span>Clave API de Brevo${m.keyEnd?` (actual: …${esc(m.keyEnd)})`:''}</span><input type="password" id="mKey" autocomplete="off" placeholder="${m.configured?'Dejar vacío para no cambiarla':'xkeysib-…'}"></label>
+ <label class="field" for="mFrom"><span>Correo del remitente</span><input type="email" id="mFrom" value="${esc(m.from||'reservas@platinum-kosher.com')}"></label>
+ <label class="field" for="mName"><span>Nombre del remitente</span><input type="text" id="mName" value="${esc(m.fromName||'Platinum Kosher')}"></label>
+ <label class="field" for="mTo"><span>Enviar una prueba a</span><input type="email" id="mTo" value="${esc(ME&&ME.email||'')}"></label></div>
+ ${m.lastError&&(!m.lastOk||m.lastError.at>m.lastOk.at)?`<div class="notice small">Último error (${esc(new Date(m.lastError.at).toLocaleString('es-MX'))}): ${esc((m.lastError.status?m.lastError.status+' · ':'')+(m.lastError.msg||''))}</div>`:''}${m.lastOk?`<p class="small">Último correo enviado: ${esc(new Date(m.lastOk.at).toLocaleString('es-MX'))}</p>`:''}
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-action="mail-test">Enviar prueba</button><button class="btn primary" data-action="mail-save">Guardar</button></div></div>`}
 VIEWS.ajustes=()=>{const s=S.settings;return `<div class="head"><div><h1>Ajustes</h1><p>Los datos de tu restaurante, usados en los mensajes y en la página de reservaciones.</p></div></div>
  <div class="card"><div class="grid g2">
  ${[['name','Nombre del restaurante'],['phone','Teléfono'],['address','Dirección'],['week','Horario entre semana'],['friday','Viernes'],['saturday','Sábado'],['review','Link de reseña en Google'],['booking','Link para reservar']].map(([k,l])=>`<label class="field" for="set-${k}"><span>${l}</span><input type="text" id="set-${k}" data-set="${k}" value="${esc(s[k])}"></label>`).join('')}
  <label class="field" for="set-turn"><span>Duración de un turno (min)</span><input type="number" id="set-turn" data-set="turn" value="${s.turn||75}" min="30" step="5" inputmode="numeric"></label><div class="notice small" style="align-self:end">Los horarios de cada mesa se cambian en <a href="#plano">Plano</a> › Editar el plano › la mesa.</div>
- </div><button class="btn primary" style="margin-top:16px" data-action="save-settings">Guardar</button></div>${waCard()}`};
+ </div><button class="btn primary" style="margin-top:16px" data-action="save-settings">Guardar</button></div>${mailCard()}${waCard()}`};
 
 /* ---------- Overlays ---------- */
 function openModal(html,wide){$('#overlay').innerHTML=`<div class="scrim" data-scrim><div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true">${html}</div></div>`}
@@ -1012,8 +1022,12 @@ document.addEventListener('click',e=>{
   case 'mlang':U.mlang=b.dataset.v;render();break;
   case 'invite':openModal(`<div class="row"><h2>Invitar a alguien</h2>${X}</div><label class="field" for="ivN"><span>Nombre</span><input type="text" id="ivN"></label><label class="field" for="ivE"><span>Correo</span><input type="email" id="ivE"></label><label class="field" for="ivR"><span>Rol</span><select id="ivR">${ROLES.map(r=>`<option ${r==='Equipo'?'selected':''}>${r}</option>`).join('')}</select></label><div class="row" style="justify-content:flex-end"><button class="btn" data-action="close">Cancelar</button><button class="btn primary" data-action="do-invite">Enviar la invitación</button></div>`);break;
   case 'do-invite':{const n=$('#ivN').value.trim(),em=$('#ivE').value.trim();if(!n||!em){toast('Escribe el nombre y el correo');return}
-   api('/api/accounts',{method:'POST',body:{name:n,email:em,role:$('#ivR').value}}).then(j=>{loadAccounts();linkModal(n,j.invite)}).catch(e=>toast(e.status===409?'Ya existe una cuenta con ese correo':'No se pudo crear la invitación'));break}
-  case 'reset-link':{const u=ACCOUNTS.find(x=>x.id===id);api(`/api/accounts/${id}/reset`,{method:'POST'}).then(j=>{loadAccounts();linkModal(u.name,j.invite)}).catch(()=>toast('No se pudo crear el enlace'));break}
+   api('/api/accounts',{method:'POST',body:{name:n,email:em,role:$('#ivR').value}}).then(j=>{loadAccounts();linkModal(n,j.invite,j.mailed)}).catch(e=>toast(e.status===409?'Ya existe una cuenta con ese correo':'No se pudo crear la invitación'));break}
+  case 'mail-save':{const b={from:$('#mFrom').value.trim(),fromName:$('#mName').value.trim()};const k=$('#mKey').value.trim();if(k)b.apiKey=k;
+   api('/api/mail',{method:'POST',body:b}).then(()=>{toast('Correo guardado');MAIL=null;softRender()}).catch(()=>toast('No se pudo guardar'));break}
+  case 'mail-test':{const to=$('#mTo').value.trim();if(!to){toast('Escribe un correo');return}toast('Enviando…');
+   api('/api/mail/test',{method:'POST',body:{to}}).then(()=>{toast('Prueba enviada a '+to);loadMail()}).catch(e=>{toast('No se pudo enviar');loadMail()});break}
+  case 'reset-link':{const u=ACCOUNTS.find(x=>x.id===id);api(`/api/accounts/${id}/reset`,{method:'POST'}).then(j=>{loadAccounts();linkModal(u.name,j.invite,j.mailed)}).catch(()=>toast('No se pudo crear el enlace'));break}
   case 'copy-link':{const i2=$('#invUrl');i2.select();(navigator.clipboard?navigator.clipboard.writeText(i2.value):Promise.reject()).then(()=>toast('Enlace copiado')).catch(()=>{document.execCommand('copy');toast('Enlace copiado')});break}
   case 'del-user':{if(!b.dataset.ok){b.dataset.ok='1';b.textContent='¿Seguro?';return}api(`/api/accounts/${id}`,{method:'DELETE'}).then(()=>{toast('Acceso quitado');loadAccounts()}).catch(()=>toast('No se pudo quitar'));break}
   case 'save-settings':document.querySelectorAll('[data-set]').forEach(i=>{S.settings[i.dataset.set]=i.type==='number'?Math.max(30,+i.value||75):i.value});save();toast('Ajustes guardados');break;
