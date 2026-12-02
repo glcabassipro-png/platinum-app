@@ -196,7 +196,7 @@ function mailNewReservations(ops) {
 }
 
 /* ---------- public booking ---------- */
-function activeTables() { return all('tables').filter(t => t.active).map(t => ({ id: t.id, label: t.label, zone: t.zone, min: t.min, seats: t.seats, slots: t.slots || [] })); }
+function activeTables() { return all('tables').filter(t => t.active && !t.walkin).map(t => ({ id: t.id, label: t.label, zone: t.zone, min: t.min, seats: t.seats, slots: t.slots || [] })); }
 const TURN = () => ((getDoc('meta', 'settings') || {}).v || {}).turn || 75;
 function busy(tableId, date, time, ignore) {
   const a = toMin(time), d = TURN();

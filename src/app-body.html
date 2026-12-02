@@ -190,6 +190,7 @@ const LAYOUT={
  '27':{zone:'Terraza',min:7,seats:10,x:415,y:401,shape:'rect',size:[62,122],bench:false,i:4},
  '28':{zone:'Terraza',min:7,seats:10,x:671,y:401,shape:'rect',size:[62,122],bench:false,i:5},
  '29':{zone:'Terraza',min:7,seats:10,x:860,y:529,shape:'rect',size:[200,62],bench:false,i:6}};
+const SILLON=()=>[0,1,2,3].map(i=>({id:'sillon'+(i+1),label:'S'+(i+1),ghl:'Mesa sin número junto al sillón (solo clientes sin reservación)',cals:[],online:false,walkin:true,active:true,dirty:false,min:1,seats:4,zone:'Interior',x:490+i*120,y:231,shape:'rect',size:[100,50],bench:true,slots:[]}));
 const INACTIVE=['cancelada','no-show'];
 function seed(prod){
  const names=[['Sofía','Hernández'],['Diego','Ramírez'],['Valeria','García'],['Alejandro','López'],['Camila','Martínez'],['Javier','Torres'],['Fernanda','Sánchez'],['Luis','Flores'],['Mariana','Rivera'],['Carlos','Gómez'],['Daniela','Morales'],['Andrés','Ortiz'],['Regina','Castillo'],['Emilio','Vargas'],['Ximena','Reyes'],['Pablo','Jiménez'],['Lucía','Mendoza'],['Rodrigo','Cruz'],['Paula','Aguilar'],['Mateo','Romero'],['Renata','Herrera'],['Santiago','Medina'],['Isabela','Navarro'],['Sebastián','Ruiz']];
@@ -202,6 +203,7 @@ function seed(prod){
  const tables=GHL_TABLES.map(t=>({...t,dirty:false}));
  tables.push({id:'mesa6',label:'6',ghl:'Mesa 6 (nueva, junto al sillón)',cals:[],online:true,active:true,dirty:false});
  tables.forEach(t=>{const L=LAYOUT[t.label];if(L){const{i,...rest}=L;Object.assign(t,rest,{active:true,slots:SLOTS(i)})}else{t.active=false;t.slots=[]}});
+ tables.push(...SILLON());
  tables.sort((a,b)=>(parseInt(a.label)-parseInt(b.label))||a.label.localeCompare(b.label));
  const L=l=>(tables.find(t=>t.label===l)||{}).id||null;
  const R=(c,day,time,covers,table,status,source,note,wa)=>({id:uid(),contactId:'c'+c,day,time,covers,tableId:table&&L(table),status,source,note:note||'',wa});
@@ -335,6 +337,7 @@ async function boot(){
  for(const m of METAS)if(st.meta[m]!==undefined)SNAP.set('meta/'+m,JSON.stringify({id:m,v:st.meta[m]}));
  const d0=seed(true);
  if(!S.tables.length)S.tables=d0.tables;
+ if(!S.tables.some(t=>t.id==='sillon1')&&!(S.settings&&S.settings.sillonAdded)){S.tables.push(...SILLON());if(S.settings)S.settings.sillonAdded=true}
  if(!S.automations.length)S.automations=d0.automations;
  if(!S.settings)S.settings=d0.settings;
  if(S.waConn==null)S.waConn=false;
@@ -539,7 +542,7 @@ const numSort=(a,b)=>(parseInt(a.label)-parseInt(b.label))||a.label.localeCompar
 function tableList(){
  const act=ACT().length;
  return `<div class="row" style="justify-content:space-between"><h2 style="margin:0">Mesas</h2><button class="btn sm primary" data-action="add-table">${I.plus} Agregar</button></div>
- <p class="small muted">${act} activas de ${S.tables.length}. Solo las mesas activas aparecen en el plano y se pueden reservar. Las mesas activas son las de tus planos (adentro 1 a 6, afuera 23 a 29). Las demás de Go High Level quedan desactivadas con su historial.</p>
+ <p class="small muted">${act} activas de ${S.tables.length}. Solo las mesas activas aparecen en el plano y se pueden reservar. Las mesas activas son las de tus planos (adentro 1 a 6, afuera 23 a 29). Las mesas S1 a S4, sin número junto al sillón, son solo para clientes sin reservación: no se reservan en línea. Las demás de Go High Level quedan desactivadas con su historial.</p>
  ${['Interior','Terraza'].map(z=>`<h3 style="margin-top:10px">${z}</h3><div class="panel-list">${S.tables.filter(t=>t.zone===z).sort(numSort).map(t=>`<div class="it" style="align-items:center;${t.active?'':'opacity:.6'}"><span><b>Mesa ${esc(t.label)}</b> <span class="muted small tnum">${t.min}-${t.seats} p.</span>${(h=>h?`<div class="small muted">${h} ${plural(h,'reservación','reservaciones')} guardadas</div>`:'')(HIST(t.id))}</span><span class="row" style="flex-wrap:nowrap"><button class="btn sm ghost" data-action="tbl-edit" data-id="${t.id}" aria-label="Editar mesa ${esc(t.label)}">${I.edit}</button><button class="switch" role="switch" aria-checked="${!!t.active}" aria-label="Activar mesa ${esc(t.label)}" data-action="tbl-active" data-id="${t.id}"></button></span></div>`).join('')}</div>`).join('')}`;
 }
 function editPanel(t){
@@ -559,12 +562,12 @@ function tablePanel(t){
  const rs=S.reservations.filter(r=>r.day===0&&r.tableId===t.id&&svcOf(r)===U.service).sort((a,b)=>toMin(a.time)-toMin(b.time));
  const label={free:['free','Libre'],res:['res','Reservada'],late:['warn','Con retraso'],occ:['occ','Ocupada'],dirty:['dirty','Por limpiar']}[s.s];
  return `<div class="row"><h2 style="margin:0">Mesa ${esc(t.label)}</h2><span class="pill p-${label[0]}">${label[1]}</span><button class="xbtn" data-action="close-table" aria-label="Cerrar">×</button></div>
- <div class="small muted">${t.zone} · ${t.min} a ${t.seats} personas${t.bench?' · junto al sillón':''}</div>
+ <div class="small muted">${t.zone} · ${t.min} a ${t.seats} personas${t.bench?' · junto al sillón':''}${t.walkin?' · solo sin reservación, no se reserva en línea':''}</div>
  ${s.r?(()=>{const c=C(s.r.contactId);return `<div class="notice"><b>${esc(fullName(c))}</b> · ${s.r.covers} pers. · ${s.r.time}<br>${c.tags.map(tagHtml).join(' ')} ${s.r.note?`<div style="margin-top:4px">${esc(s.r.note)}</div>`:''}<div class="small muted" style="margin-top:4px">${esc(c.phone)}</div></div>
   <div class="row">${s.s!=='occ'?`<button class="btn primary sm" data-action="arrive" data-id="${s.r.id}">Cliente llegó</button>`:`<button class="btn primary sm" data-action="finish" data-id="${s.r.id}">Liberar la mesa</button>`}
   <button class="btn sm" data-action="open-contact" data-id="${c.id}">Ficha del cliente</button>
   <button class="btn sm" data-action="unassign" data-id="${s.r.id}">Quitar de la mesa</button></div>`})():''}
- ${s.s==='dirty'?`<button class="btn primary" data-action="clean">Mesa lista</button>`:s.s==='free'?`<div class="row"><button class="btn primary sm" data-action="new-resa" data-table="${t.id}">${I.plus} Reservar esta mesa</button><button class="btn sm" data-action="walkin">Cliente sin reservación</button></div>`:''}
+ ${s.s==='dirty'?`<button class="btn primary" data-action="clean">Mesa lista</button>`:s.s==='free'?(t.walkin?`<div class="row"><button class="btn primary sm" data-action="walkin">Cliente sin reservación</button></div>`:`<div class="row"><button class="btn primary sm" data-action="new-resa" data-table="${t.id}">${I.plus} Reservar esta mesa</button><button class="btn sm" data-action="walkin">Cliente sin reservación</button></div>`):''}
  ${SL(t).length?`<h3 style="margin-top:6px">Turnos de hoy</h3>
  <div class="panel-list small">${[...SL(t).map(h=>({h,r:rs.find(r=>r.time===h&&!INACTIVE.includes(r.status))})),...rs.filter(r=>!SL(t).includes(r.time)||INACTIVE.includes(r.status)).map(r=>({h:r.time,r}))].sort((a,b)=>a.h.localeCompare(b.h)).map(({h,r})=>r?`<div class="it"><span class="tnum"><b>${h}</b> ${esc(fullName(C(r.contactId)))} · ${r.covers}p</span>${statusPill(r.status)}</div>`:`<div class="it ${toMin(h)+dur({})<=U.now?'slot-past':''}"><span class="tnum"><b>${h}</b> <span class="muted">Libre</span></span>${toMin(h)+dur({})<=U.now?'':`<button class="btn sm" data-action="new-resa" data-table="${t.id}" data-time="${h}">Reservar</button>`}</div>`).join('')}</div>`:''}
  ${SL(t).length?'':`<h3 style="margin-top:6px">Reservaciones de ${U.service==='cena'?'la cena':'la comida'}</h3>
