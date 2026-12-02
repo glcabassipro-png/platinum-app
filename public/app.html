@@ -1056,7 +1056,7 @@ VIEWS.reservaciones=()=>{
  const tbl=list=>`<div class="tablewrap stackable resa-cards"><table class="list"><thead><tr><th>Hora</th><th>Cliente</th><th>Pers.</th><th>Mesa</th><th>WhatsApp</th><th>Estado</th></tr></thead><tbody>
   ${list.map(r=>{const c=C(r.contactId);return `<tr><td class="tnum"><b>${r.time}</b></td><td class="grow"><a href="#" data-action="open-contact" data-id="${c.id}" style="color:inherit;font-weight:700">${esc(fullName(c))}</a> ${c.tags.map(tagHtml).join(' ')}${r.note?`<div class="small muted">${esc(r.note)}</div>`:''}</td><td class="tnum" data-l="Pers.">${r.covers}</td>
    <td data-l="Mesa">${r.day<0?tblCell(r):`<select data-action="set-table" data-id="${r.id}" aria-label="Mesa"><option value="">—</option>${offTbl(r)}${ACT().map(t=>`<option value="${t.id}" ${t.id===r.tableId?'selected':''} ${t.seats<r.covers||t.min>r.covers?'disabled':''}>${esc(t.label)}</option>`).join('')}</select>${r.prevTable?`<div class="small muted">Antes: mesa ${esc(TL(r.prevTable))} (desactivada)</div>`:''}`}</td>
-   <td data-l="WhatsApp">${waPill(r.wa)}</td>
+   <td data-l="WhatsApp">${waBtn(r)}</td>
    <td data-l="Estado">${r.day<0?`<span class="small">${esc(r.status)}</span>`:`<select data-action="set-status" data-id="${r.id}" aria-label="Estado">${STATUSES.map(s=>`<option ${s===r.status?'selected':''}>${s}</option>`).join('')}</select>`}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">Sin reservaciones.</td></tr>'}
  </tbody></table></div>`;
  const g1=group('comida'),g2=group('cena');
@@ -1067,9 +1067,17 @@ VIEWS.reservaciones=()=>{
   ${U.resDay===0?waitBar():''}
   <h2>Comida <span class="muted small">${g1.length} ${plural(g1.length,'reservación','reservaciones')}</span></h2>${tbl(g1)}
   <h2>Cena <span class="muted small">${g2.length} ${plural(g2.length,'reservación','reservaciones')}</span></h2>${tbl(g2)}
-  <div class="notice">Las reservaciones llegan aquí automáticamente desde tu sitio, Google y WhatsApp. Cada reservación nueva envía el mensaje de confirmación elegido en <a href="#recordatorios">Recordatorios</a>.</div>`;
+  <div class="notice">Las reservaciones del sitio web llegan aquí solas. Para avisar al cliente, toca <b>Confirmación</b> (o <b>Recordatorio</b> el mismo día): WhatsApp se abre con el mensaje listo, solo hay que tocar Enviar. Los textos se cambian en <a href="#recordatorios">Recordatorios</a>.</div>`;
 };
 
+/* ---------- WhatsApp «un toque»: el mensaje se abre listo en WhatsApp, el equipo solo toca Enviar.
+   (El envío automático necesita la API oficial de WhatsApp Business: todavía no conectada.) ---------- */
+function waNum(c){const raw=String(c.phone||'').trim();let d=raw.replace(/\D/g,'');if(!d)return '';if(!raw.startsWith('+')&&d.length===10)d='52'+d;return d.length>=11?d:''}
+function waMsgFor(r){const c=C(r.contactId),a=S.automations.find(x=>x.id===(r.day===0?'a2':'a1'))||{};const iso=dayToISO(r.day);
+ const v={nombre:c.first&&c.first!=='Sin nombre'?c.first:'',apellido:c.last||'',fecha:new Date(iso+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}),hora:r.time,personas:String(r.covers),restaurante:S.settings.name,link_resena:S.settings.review,link_reserva:S.settings.booking};
+ return String(a.text||'').replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m).replace(/ ,/g,',')}
+function waBtn(r){if(r.day<0)return r.wa&&r.wa!=='—'?waPill(r.wa):'<span class="muted">—</span>';const n=waNum(C(r.contactId));if(!n)return '<span class="small muted">sin teléfono</span>';
+ return `<a class="btn sm" href="https://wa.me/${n}?text=${encodeURIComponent(waMsgFor(r))}" target="_blank" rel="noopener" data-wa-sent="${r.id}" title="Abre WhatsApp con el mensaje listo">${I.wa} ${r.day===0?'Recordatorio':'Confirmación'}</a>${r.wa==='enviado'?' <span class="pill p-free">Enviado</span>':''}`}
 VIEWS.contactos=()=>{
  const q=U.cq.toLowerCase();
  const tags=[...new Set(S.contacts.flatMap(c=>c.tags))].sort();
@@ -1088,14 +1096,14 @@ VIEWS.contactos=()=>{
   </tbody></table></div>${all.length>lim?`<div class="row" style="justify-content:center;margin-top:12px"><span class="small muted">${lim} de ${all.length.toLocaleString('es-MX')} · usa la búsqueda para encontrar a alguien</span><button class="btn sm" data-action="cmore">Ver más</button></div>`:''}`;
 };
 
-function waCard(){const on=S.waConn!==false;return `<div class="card auto" style="align-items:center;flex-wrap:wrap"><span class="chan wa">${I.wa}</span><div class="body"><div class="row"><h3>WhatsApp del restaurante</h3><span class="pill p-${on?'free':'occ'}">${on?'Conectado':'Desconectado'}</span></div>
- <div class="small muted">${on?'Los mensajes salen desde el +52 55 4518 2790. Límite de seguridad: 300 mensajes al día, enviados con pausas para proteger el número.':'Los recordatorios por WhatsApp están en pausa. Escanea el código QR para volver a conectar el teléfono.'}</div></div>
- ${on?`<button class="btn sm" data-action="wa-disconnect">Desconectar</button>`:`<button class="btn primary sm" data-action="wa-scan">Escanear el código QR</button>`}</div>`}
+function waCard(){return `<div class="card auto" style="align-items:center;flex-wrap:wrap"><span class="chan wa">${I.wa}</span><div class="body"><div class="row"><h3>WhatsApp del restaurante</h3><span class="pill p-res">Envío con un toque</span></div>
+ <div class="small muted">Los mensajes salen del WhatsApp del teléfono que los envía: en cada reservación, el botón <b>Confirmación</b> o <b>Recordatorio</b> abre WhatsApp con el texto listo. El envío automático (sin tocar nada) necesita conectar la API oficial de WhatsApp Business: todavía no está conectada.</div></div></div>`}
 VIEWS.recordatorios=()=>{
  const A=U.editAuto&&S.automations.find(a=>a.id===U.editAuto);
  const nCalls=S.callQueue.filter(q=>!q.done).length;
- let head=`<div class="head"><div><h1>Recordatorios</h1><p>Mensajes de WhatsApp y llamadas automáticas. Cambia el texto cuando quieras.</p></div>
+ let head=`<div class="head"><div><h1>Recordatorios</h1><p>Los textos de los mensajes de WhatsApp. Cambia el texto cuando quieras.</p></div>
   <div class="seg" role="group" aria-label="Pestaña"><button data-action="reltab" data-v="auto" aria-pressed="${U.relTab==='auto'}">Automatizaciones</button><button data-action="reltab" data-v="calls" aria-pressed="${U.relTab==='calls'}">Por llamar (${nCalls})</button><button data-action="reltab" data-v="log" aria-pressed="${U.relTab==='log'}">Historial</button></div></div>`;
+ head+=`<div class="notice small" style="margin-bottom:14px"><b>Por ahora el envío no es automático.</b> La confirmación y el recordatorio se envían con un toque desde <a href="#reservaciones">Reservaciones</a> (WhatsApp se abre con este texto ya escrito). Para que salgan solos hay que conectar la API oficial de WhatsApp Business.</div>`;
  if(A)return head+editorHtml(A);
  if(U.relTab==='calls')return head+`<div class="card"><h2>Llamadas pendientes de hoy</h2><p class="small muted">Se crean solas con los seguimientos por llamada. Llama desde el teléfono del restaurante y márcala como hecha.</p>
   <div class="panel-list">${S.callQueue.map(q=>{const c=C(q.contactId);return `<div class="it" style="align-items:center;flex-wrap:wrap;${q.done?'opacity:.5':''}"><div class="row" style="flex-wrap:nowrap"><span class="chan call">${I.call}</span><div><b>${esc(fullName(c))}</b> <span class="tnum small muted">${esc(c.phone)}</span><div class="small muted">${esc(q.why)}</div></div></div>
@@ -1389,7 +1397,7 @@ function resaModal(tableId,time){
   <label class="field" for="nrTb"><span>Mesa</span><select id="nrTb"></select></label></div>
  <div class="small muted" id="nrInfo" style="margin-top:-4px"></div>
  <label class="field" for="nrNote"><span>Nota</span><input type="text" id="nrNote" placeholder="Alergia, cumpleaños, silla para bebé…"></label>
- <div class="notice small">El cliente recibirá el mensaje <b>Confirmación de reservación</b> por WhatsApp.</div>
+ <div class="notice small">Después, en Reservaciones, toca <b>Confirmación</b> para enviarle el mensaje por WhatsApp con un toque.</div>
  <div class="row" style="justify-content:flex-end"><button class="btn" data-action="close">Cancelar</button><button class="btn primary" data-action="create-resa">Crear la reservación</button></div>`);
  $('#nrC').addEventListener('change',e=>{$('#nrNew').hidden=!!e.target.value});
  const st={time:time||'',table:tableId||'auto'};
@@ -1559,6 +1567,7 @@ const isMob=()=>matchMedia('(max-width:860px)').matches;
 /* ---------- Actions ---------- */
 document.addEventListener('click',e=>{
  if(e.target.matches('[data-scrim]')){closeOverlay();return}
+ const ws=e.target.closest('[data-wa-sent]');if(ws){const r=S.reservations.find(x=>x.id===ws.dataset.waSent);if(r&&r.wa!=='enviado'){r.wa='enviado';save();setTimeout(render,400)}return}
  const wq=e.target.closest('.wq');
  if(wq&&!e.target.closest('select,button,a')){U.armedW=U.armedW===wq.dataset.wait?null:wq.dataset.wait;U.armed=null;U.selTable=null;if(route()!=='plano'){location.hash='#plano';return}render();if(U.armedW){markFit();if(isMob())document.querySelector('.floors')?.scrollIntoView({behavior:'smooth',block:'start'});else toast('Ahora toca una mesa libre')}return}
  const qi=e.target.closest('.qi');
