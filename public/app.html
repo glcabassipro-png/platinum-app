@@ -1246,7 +1246,7 @@ async function importJson(txt){const box=$('#impRes');let ops;try{ops=JSON.parse
  const nc=ops.filter(o=>o.col==='contacts').length,nr=ops.filter(o=>o.col==='reservations').length;
  box.innerHTML=`<div class="notice">Importando ${nc.toLocaleString('es-MX')} contactos y ${nr} reservaciones…</div>`;
  try{for(let i=0;i<ops.length;i+=1000)await api('/api/sync',{method:'POST',body:{ops:ops.slice(i,i+1000)}});
-  S.settings.ghlImported=new Date().toISOString();await flush();box.innerHTML=`<div class="notice"><b>Listo.</b> ${nc.toLocaleString('es-MX')} contactos y ${nr} reservaciones importados. Recargando…</div>`;setTimeout(()=>location.reload(),1500)}
+  S.settings.ghlImported=new Date().toISOString();await flush();box.innerHTML=`<div class="notice"><b>Listo.</b> ${nc.toLocaleString('es-MX')} contactos y ${nr} reservaciones importados. Recargando…</div>`;setTimeout(()=>{location.href='/#contactos'},1500)}
  catch(_){box.innerHTML='<div class="notice">No se pudo importar. Revisa tu conexión e inténtalo de nuevo.</div>'}}
 function readCsv(file){const fr=new FileReader();fr.onload=()=>{if(/\.json$/i.test(file.name)){importJson(String(fr.result));return}const rows=parseCsv(String(fr.result));if(rows.length<2){$('#impRes').innerHTML='<div class="notice">Este archivo no tiene contactos. Verifica que sea la exportación CSV de Go High Level.</div>';return}importRows(rows)};fr.readAsText(file)}
 function waCompose(id){
