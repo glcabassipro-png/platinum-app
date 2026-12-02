@@ -273,7 +273,8 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .steps{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
 .steps li{display:flex;gap:10px;counter-increment:s}
 .steps li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:800;display:grid;place-items:center;font-size:.8rem}
-.drop-zone{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted)}
+.drop-zone{display:block;border:2px dashed var(--line);border-radius:12px;padding:28px 22px;text-align:center;color:var(--muted);cursor:pointer}
+.drop-zone svg{width:36px;height:36px;margin:0 auto 8px;display:block}
 .drop-zone.over{border-color:var(--accent);background:var(--accent-soft)}
 .matrix td,.matrix th{text-align:center}
 .matrix td:first-child,.matrix th:first-child{text-align:left}
@@ -574,7 +575,7 @@ const COLS=['contacts','tables','reservations','automations','log','callQueue','
 const METAS=['settings','menu','siteOv','waConn'];
 const SNAP=new Map();
 const toDoc=(col,o)=>{if(col==='reservations'){const {day,...r}=o;r.date=dayToISO(day);return r}return o};
-const fromDoc=(col,d)=>col==='reservations'?{...d,day:d.date?isoToDay(d.date):0}:d;
+const fromDoc=(col,d)=>col==='reservations'?{...d,day:d.date?isoToDay(d.date):0}:col==='contacts'?{tags:[],first:'',last:'',phone:'',email:'',visits:0,...d,tags:Array.isArray(d.tags)?d.tags:[]}:d;
 async function api(url,opt={}){
  const r=await fetch(url,{credentials:'same-origin',method:opt.method||'GET',headers:{'content-type':'application/json'},body:opt.body?JSON.stringify(opt.body):undefined});
  if(r.status===401&&url!=='/api/login'){showLogin();throw Object.assign(new Error('auth'),{status:401})}
@@ -657,6 +658,7 @@ async function boot(){
  if(!S.waitlist)S.waitlist=[];
  U.now=nowMin();U.nowLive=true;
  save();sideFoot();loadAccounts();loadMenu();render();
+ if(/importar/.test(location.search)&&isAdmin()&&!S.settings.ghlImported){location.hash='#contactos';setTimeout(importModal,300)}
  setInterval(poll,15000);
  setInterval(()=>{if(U.nowLive&&S){U.now=nowMin();if(['hoy','plano'].includes(route()))softRender()}},60000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
@@ -689,7 +691,6 @@ function tableState(t){
   const late=U.now-toMin(cur.time);
   return{s:late>=10?'late':'res',r:cur,label:(late>=10?'Retraso '+late+' min':cur.time+' · '+LN(C(cur.contactId)))};
  }
- if(t.dirty)return{s:'dirty',label:'Por limpiar'};
  const next=rs.filter(r=>toMin(r.time)>U.now&&r.status!=='terminada').sort((a,b)=>toMin(a.time)-toMin(b.time))[0];
  if(next&&toMin(next.time)-U.now<=120)return{s:'res',r:next,label:next.time+' · '+LN(C(next.contactId))};
  return{s:'free',label:'Libre'};
@@ -787,7 +788,7 @@ VIEWS.plano=()=>{
   ${U.planView==='plan'?`<button class="btn ${U.edit?'primary':''}" data-action="edit-plan">${I.edit} ${U.edit?'Terminar':'Editar el plano'}</button>`:''}</div></div>
  ${U.edit?'':`<div class="card" style="padding:12px 16px"><div class="row" style="gap:16px">
   <label class="slider" for="nowSlider"><span class="label">Hora</span><input id="nowSlider" type="range" min="${range[0]}" max="${range[1]}" step="15" value="${U.now}"><output id="nowOut" class="tnum">${fmt(U.now)}</output></label>
-  <div class="legend"><span><i style="border-color:var(--free);background:var(--free-bg)"></i>Libre ${cnt('free')}</span><span><i style="border-color:var(--res);background:var(--res-bg)"></i>Reservada ${cnt('res')}</span><span><i style="border-color:var(--occ);background:var(--occ-bg)"></i>Ocupada ${cnt('occ')}</span><span><i style="border-color:var(--warn);background:var(--warn-bg)"></i>Con retraso ${cnt('late')}</span><span><i style="border-color:var(--dirty);background:var(--dirty-bg)"></i>Por limpiar ${cnt('dirty')}</span></div>
+  <div class="legend"><span><i style="border-color:var(--free);background:var(--free-bg)"></i>Libre ${cnt('free')}</span><span><i style="border-color:var(--res);background:var(--res-bg)"></i>Reservada ${cnt('res')}</span><span><i style="border-color:var(--occ);background:var(--occ-bg)"></i>Ocupada ${cnt('occ')}</span><span><i style="border-color:var(--warn);background:var(--warn-bg)"></i>Con retraso ${cnt('late')}</span></div>
  </div></div>`}
  <div class="plan-layout ${U.edit?'editing':''}">
   <div style="min-width:0">${U.planView==='plan'||U.edit?floorHtml(tabs,st):U.planView==='tl'?timelineHtml():turnosHtml()}</div>
@@ -871,14 +872,14 @@ function editPanel(t){
 function tablePanel(t){
  const s=tableState(t);
  const rs=S.reservations.filter(r=>r.day===0&&r.tableId===t.id&&svcOf(r)===U.service).sort((a,b)=>toMin(a.time)-toMin(b.time));
- const label={free:['free','Libre'],res:['res','Reservada'],late:['warn','Con retraso'],occ:['occ','Ocupada'],dirty:['dirty','Por limpiar']}[s.s];
+ const label={free:['free','Libre'],res:['res','Reservada'],late:['warn','Con retraso'],occ:['occ','Ocupada']}[s.s];
  return `<div class="row"><h2 style="margin:0">Mesa ${esc(t.label)}</h2><span class="pill p-${label[0]}">${label[1]}</span><button class="xbtn" data-action="close-table" aria-label="Cerrar">×</button></div>
  <div class="small muted">${t.zone} · ${t.min} a ${t.seats} personas${t.bench?' · junto al sillón':''}${t.walkin?' · solo sin reservación, no se reserva en línea':''}</div>
  ${s.r?(()=>{const c=C(s.r.contactId);return `<div class="notice"><b>${esc(fullName(c))}</b> · ${s.r.covers} pers. · ${s.r.time}<br>${c.tags.map(tagHtml).join(' ')} ${s.r.note?`<div style="margin-top:4px">${esc(s.r.note)}</div>`:''}<div class="small muted" style="margin-top:4px">${esc(c.phone)}</div></div>
   <div class="row">${s.s!=='occ'?`<button class="btn primary sm" data-action="arrive" data-id="${s.r.id}">Cliente llegó</button>`:`<button class="btn primary sm" data-action="finish" data-id="${s.r.id}">Liberar la mesa</button>`}
   <button class="btn sm" data-action="open-contact" data-id="${c.id}">Ficha del cliente</button>
   <button class="btn sm" data-action="unassign" data-id="${s.r.id}">Quitar de la mesa</button></div>`})():''}
- ${s.s==='dirty'?`<button class="btn primary" data-action="clean">Mesa lista</button>`:s.s==='free'?(t.walkin?`<div class="row"><button class="btn primary sm" data-action="walkin">Cliente sin reservación</button></div>`:`<div class="row"><button class="btn primary sm" data-action="new-resa" data-table="${t.id}">${I.plus} Reservar esta mesa</button><button class="btn sm" data-action="walkin">Cliente sin reservación</button></div>`):''}
+ ${s.s==='free'?(t.walkin?`<div class="row"><button class="btn primary sm" data-action="walkin">Cliente sin reservación</button></div>`:`<div class="row"><button class="btn primary sm" data-action="new-resa" data-table="${t.id}">${I.plus} Reservar esta mesa</button><button class="btn sm" data-action="walkin">Cliente sin reservación</button></div>`):''}
  ${SL(t).length?`<h3 style="margin-top:6px">Turnos de hoy</h3>
  <div class="panel-list small">${[...SL(t).map(h=>({h,r:rs.find(r=>r.time===h&&!INACTIVE.includes(r.status))})),...rs.filter(r=>!SL(t).includes(r.time)||INACTIVE.includes(r.status)).map(r=>({h:r.time,r}))].sort((a,b)=>a.h.localeCompare(b.h)).map(({h,r})=>r?`<div class="it"><span class="tnum"><b>${h}</b> ${esc(fullName(C(r.contactId)))} · ${r.covers}p</span>${statusPill(r.status)}</div>`:`<div class="it ${toMin(h)+dur({})<=U.now?'slot-past':''}"><span class="tnum"><b>${h}</b> <span class="muted">Libre</span></span>${toMin(h)+dur({})<=U.now?'':`<button class="btn sm" data-action="new-resa" data-table="${t.id}" data-time="${h}">Reservar</button>`}</div>`).join('')}</div>`:''}
  ${SL(t).length?'':`<h3 style="margin-top:6px">Reservaciones de ${U.service==='cena'?'la cena':'la comida'}</h3>
@@ -892,7 +893,7 @@ function histView(){
  const off=rs.filter(r=>{const t=r.tableId&&TB(r.tableId);return t&&!t.active}).length;
  return `<div class="head"><div><h1>Reservaciones</h1><p>Historial · ${rs.length} ${plural(rs.length,'reservación','reservaciones')}</p></div>
   <div class="row"><div class="seg" role="group" aria-label="Día"><button data-action="rday" data-v="0" aria-pressed="false">Hoy</button><button data-action="rday" data-v="1" aria-pressed="false">Mañana</button><button data-action="rday" data-v="h" aria-pressed="true">Historial</button></div></div></div>
-  <div class="notice">El historial conserva cada reservación con su mesa, aunque la mesa esté desactivada hoy. ${off?`${off} ${plural(off,'reservación','reservaciones')} de este historial ${plural(off,'fue','fueron')} en mesas desactivadas.`:''} Las reservaciones importadas de Go High Level también llegarán aquí.</div>
+  <div class="notice">El historial conserva cada reservación con su mesa, aunque la mesa esté desactivada hoy. ${off?`${off} ${plural(off,'reservación','reservaciones')} de este historial ${plural(off,'fue','fueron')} en mesas desactivadas.`:''}</div>
   ${days.map(d=>`<h2 style="text-transform:capitalize">${esc(dayLabel(d))}</h2><div class="tablewrap stackable resa-cards"><table class="list"><thead><tr><th>Hora</th><th>Cliente</th><th>Pers.</th><th>Mesa</th><th>Estado</th></tr></thead><tbody>
   ${rs.filter(r=>r.day===d).map(r=>{const c=C(r.contactId);return `<tr><td class="tnum"><b>${r.time}</b></td><td class="grow"><a href="#" data-action="open-contact" data-id="${c.id}" style="color:inherit;font-weight:700">${esc(fullName(c))}</a></td><td class="tnum" data-l="Pers.">${r.covers}</td><td data-l="Mesa">${tblCell(r)}</td><td class="small" data-l="Estado">${esc(r.status)}</td></tr>`}).join('')}</tbody></table></div>`).join('')}`;
 }
@@ -973,8 +974,8 @@ VIEWS.contactos=()=>{
  const tags=[...new Set(S.contacts.flatMap(c=>c.tags))].sort();
  const list=S.contacts.filter(c=>(!q||(fullName(c)+' '+c.phone+' '+c.email).toLowerCase().includes(q))&&(!U.ctag||c.tags.includes(U.ctag)));
  return `<div class="head"><div><h1>Contactos</h1><p>${S.contacts.length.toLocaleString('es-MX')} clientes</p></div>
-  <div class="row"><button class="btn" data-action="import">${I.upload} Importar desde Go High Level</button><button class="btn primary" data-action="new-contact">${I.plus} Nuevo contacto</button></div></div>
-  ${S.contacts.length?"":`<div class="notice">Todavía no hay contactos. Llegarán con la importación de Go High Level y con cada reservación del sitio.</div>`}
+  <div class="row"><button class="btn primary" data-action="new-contact">${I.plus} Nuevo contacto</button></div></div>
+  ${S.contacts.length?"":`<div class="notice">Todavía no hay contactos. Se agregan solos con cada reservación.</div>`}
   <div class="row searchbar"><input type="search" id="cq" placeholder="Buscar nombre, teléfono…" value="${esc(U.cq)}" style="max-width:320px" enterkeyhint="search" autocomplete="off" aria-label="Buscar contactos">
    <div class="chips"><button class="chip" data-action="ctag" data-v="" style="${!U.ctag?'border-style:solid':''}">Todos</button>${tags.map(t=>`<button class="chip" data-action="ctag" data-v="${esc(t)}" style="${U.ctag===t?'border-style:solid':''}">${esc(t)}</button>`).join('')}</div></div>
   <div class="tablewrap stackable"><table class="list"><thead><tr><th>Nombre</th><th>Teléfono</th><th>Etiquetas</th><th>Visitas</th><th>Última visita</th></tr></thead><tbody>
@@ -1191,8 +1192,8 @@ function contactDrawer(id){
 }
 function importModal(){
  openModal(`<div class="row"><h2>Importar tus contactos de Go High Level</h2>${X}</div>
- <ol class="steps"><li><span>En Go High Level, abre <b>Contacts</b>, selecciona todos y haz clic en <b>Export</b>.</span></li><li><span>Recibirás un archivo CSV por correo. Suéltalo aquí abajo.</span></li><li><span>Se conservan etiquetas, teléfonos y correos. Los duplicados se fusionan.</span></li></ol>
- <label class="drop-zone" id="dz" for="csvIn">${I.upload}<div><b>Suelta el archivo aquí</b> (CSV de Go High Level o <b>platinum-import-ghl.json</b>) o haz clic para elegirlo</div><input type="file" id="csvIn" accept=".csv,text/csv,.json,application/json" hidden></label>
+ <p>Arrastra aquí el archivo <b>platinum-import-ghl.json</b> que está en tu Escritorio. Es la única vez.</p>
+ <label class="drop-zone" id="dz" for="csvIn">${I.upload}<div><b>Suelta el archivo aquí</b> o haz clic para elegirlo</div><input type="file" id="csvIn" accept=".csv,text/csv,.json,application/json" hidden></label>
  <div id="impRes"></div>
  <div class="row" style="justify-content:flex-end"><button class="btn" data-action="close">Cerrar</button></div>`);
  const dz=$('#dz'),inp=$('#csvIn');
@@ -1230,7 +1231,7 @@ async function importJson(txt){const box=$('#impRes');let ops;try{ops=JSON.parse
  const nc=ops.filter(o=>o.col==='contacts').length,nr=ops.filter(o=>o.col==='reservations').length;
  box.innerHTML=`<div class="notice">Importando ${nc.toLocaleString('es-MX')} contactos y ${nr} reservaciones…</div>`;
  try{for(let i=0;i<ops.length;i+=1000)await api('/api/sync',{method:'POST',body:{ops:ops.slice(i,i+1000)}});
-  box.innerHTML=`<div class="notice"><b>Listo.</b> ${nc.toLocaleString('es-MX')} contactos y ${nr} reservaciones importados. Recargando…</div>`;setTimeout(()=>location.reload(),1500)}
+  S.settings.ghlImported=new Date().toISOString();await flush();box.innerHTML=`<div class="notice"><b>Listo.</b> ${nc.toLocaleString('es-MX')} contactos y ${nr} reservaciones importados. Recargando…</div>`;setTimeout(()=>location.reload(),1500)}
  catch(_){box.innerHTML='<div class="notice">No se pudo importar. Revisa tu conexión e inténtalo de nuevo.</div>'}}
 function readCsv(file){const fr=new FileReader();fr.onload=()=>{if(/\.json$/i.test(file.name)){importJson(String(fr.result));return}const rows=parseCsv(String(fr.result));if(rows.length<2){$('#impRes').innerHTML='<div class="notice">Este archivo no tiene contactos. Verifica que sea la exportación CSV de Go High Level.</div>';return}importRows(rows)};fr.readAsText(file)}
 function waCompose(id){
@@ -1329,9 +1330,8 @@ document.addEventListener('click',e=>{
   case 'auto-place':autoPlace();break;
   case 'close-table':U.selTable=null;render();break;
   case 'arrive':r.status='llegó';save();toast(`${fullName(C(r.contactId))} ya está en su mesa`);render();break;
-  case 'finish':{r.status='terminada';const t=S.tables.find(t=>t.id===r.tableId);t.dirty=true;save();toast(`Mesa ${t.label} liberada. El mensaje «Gracias y reseña en Google» saldrá mañana a las 11 h.`);render();break}
+  case 'finish':{r.status='terminada';const t=S.tables.find(t=>t.id===r.tableId);t.dirty=false;save();toast(`Mesa ${t.label} libre. El mensaje «Gracias y reseña en Google» saldrá mañana a las 11 h.`);render();break}
   case 'unassign':r.tableId=null;save();render();break;
-  case 'clean':S.tables.find(t=>t.id===U.selTable).dirty=false;save();render();break;
   case 'walkin':{const t=S.tables.find(t=>t.id===U.selTable);const cid='c'+uid();S.contacts.push({id:cid,first:'Cliente',last:'sin reservación',phone:'',email:'',tags:[],visits:1,spent:0,lv:0,notes:'',source:'Sin reservación'});
    S.reservations.push({id:uid(),contactId:cid,day:0,time:fmt(U.now),covers:Math.max(t.min,Math.min(2,t.seats)),tableId:t.id,status:'llegó',source:'Sin reservación',note:'',wa:'—'});save();toast(`Mesa ${t.label} ocupada`);render();break}
   case 'seats':{const t=S.tables.find(t=>t.id===U.selTable);t.seats=Math.max(1,Math.min(12,t.seats+ +b.dataset.d));t.size=null;if(t.seats>4&&t.shape==='square'){t.shape='rect';t.bench=false}save();render();break}

@@ -272,7 +272,8 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .steps{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
 .steps li{display:flex;gap:10px;counter-increment:s}
 .steps li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:800;display:grid;place-items:center;font-size:.8rem}
-.drop-zone{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted)}
+.drop-zone{display:block;border:2px dashed var(--line);border-radius:12px;padding:28px 22px;text-align:center;color:var(--muted);cursor:pointer}
+.drop-zone svg{width:36px;height:36px;margin:0 auto 8px;display:block}
 .drop-zone.over{border-color:var(--accent);background:var(--accent-soft)}
 .matrix td,.matrix th{text-align:center}
 .matrix td:first-child,.matrix th:first-child{text-align:left}
