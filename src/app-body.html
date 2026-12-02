@@ -672,15 +672,19 @@ VIEWS.reservaciones=()=>{
 VIEWS.contactos=()=>{
  const q=U.cq.toLowerCase();
  const tags=[...new Set(S.contacts.flatMap(c=>c.tags))].sort();
- const list=S.contacts.filter(c=>(!q||(fullName(c)+' '+c.phone+' '+c.email).toLowerCase().includes(q))&&(!U.ctag||c.tags.includes(U.ctag)));
+ const act={},cnt={};for(const r of S.reservations){if(INACTIVE.includes(r.status))continue;const d=r.date||'';if(d>(act[r.contactId]||''))act[r.contactId]=d;if(r.day<0||r.status==='terminada'||r.status==='llegó')cnt[r.contactId]=(cnt[r.contactId]||0)+1}
+ const key=c=>act[c.id]||c.lastVisit||c.since||'';
+ const all=S.contacts.filter(c=>(!q||(fullName(c)+' '+c.phone+' '+c.email).toLowerCase().includes(q))&&(!U.ctag||c.tags.includes(U.ctag)))
+  .sort((a,b)=>(a.first==='Sin nombre')-(b.first==='Sin nombre')||key(b).localeCompare(key(a))||fullName(a).localeCompare(fullName(b)));
+ const lim=U.clim||150,list=all.slice(0,lim);
  return `<div class="head"><div><h1>Contactos</h1><p>${S.contacts.length.toLocaleString('es-MX')} clientes</p></div>
   <div class="row"><button class="btn primary" data-action="new-contact">${I.plus} Nuevo contacto</button></div></div>
   ${S.contacts.length?"":`<div class="notice">Todavía no hay contactos. Se agregan solos con cada reservación.</div>`}
   <div class="row searchbar"><input type="search" id="cq" placeholder="Buscar nombre, teléfono…" value="${esc(U.cq)}" style="max-width:320px" enterkeyhint="search" autocomplete="off" aria-label="Buscar contactos">
    <div class="chips"><button class="chip" data-action="ctag" data-v="" style="${!U.ctag?'border-style:solid':''}">Todos</button>${tags.map(t=>`<button class="chip" data-action="ctag" data-v="${esc(t)}" style="${U.ctag===t?'border-style:solid':''}">${esc(t)}</button>`).join('')}</div></div>
   <div class="tablewrap stackable"><table class="list"><thead><tr><th>Nombre</th><th>Teléfono</th><th>Etiquetas</th><th>Visitas</th><th>Última visita</th></tr></thead><tbody>
-  ${list.map(c=>`<tr class="click" data-action="open-contact" data-id="${c.id}"><td class="grow"><div class="row" style="flex-wrap:nowrap"><span class="avatar">${esc(c.first[0]+(c.last[0]||''))}</span><div><b>${esc(fullName(c))}</b><div class="small muted">${esc(c.email)}</div></div></div></td><td class="tnum small">${esc(c.phone)}</td><td>${c.tags.map(tagHtml).join(' ')}</td><td class="tnum" data-l="Visitas">${c.visits}</td><td class="small" data-l="Última visita">${lvD(c)?'hace '+lvD(c)+' días':'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Ningún contacto coincide.</td></tr>'}
-  </tbody></table></div>`;
+  ${list.map(c=>`<tr class="click" data-action="open-contact" data-id="${c.id}"><td class="grow"><div class="row" style="flex-wrap:nowrap"><span class="avatar">${esc(c.first[0]+(c.last[0]||''))}</span><div><b>${esc(fullName(c))}</b><div class="small muted">${esc(c.email)}</div></div></div></td><td class="tnum small">${esc(c.phone)}</td><td>${c.tags.map(tagHtml).join(' ')}</td><td class="tnum" data-l="Visitas">${Math.max(+c.visits||0,cnt[c.id]||0)}</td><td class="small" data-l="Última visita">${lvD(c)?'hace '+lvD(c)+' días':'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Ningún contacto coincide.</td></tr>'}
+  </tbody></table></div>${all.length>lim?`<div class="row" style="justify-content:center;margin-top:12px"><span class="small muted">${lim} de ${all.length.toLocaleString('es-MX')} · usa la búsqueda para encontrar a alguien</span><button class="btn sm" data-action="cmore">Ver más</button></div>`:''}`;
 };
 
 function waCard(){const on=S.waConn!==false;return `<div class="card auto" style="align-items:center;flex-wrap:wrap"><span class="chan wa">${I.wa}</span><div class="body"><div class="row"><h3>WhatsApp del restaurante</h3><span class="pill p-${on?'free':'occ'}">${on?'Conectado':'Desconectado'}</span></div>
@@ -1078,7 +1082,8 @@ document.addEventListener('click',e=>{
    {const Z=ZONES[zKey(t)];if(t.x>Z.W-20||t.y>Z.H-20){t.x=Z.W/2;t.y=Z.H/2}}
    save();U.selTable=null;toast(`Mesa ${lab} guardada`);render();break}
   case 'rday':U.resDay=b.dataset.v==='h'?'h':+b.dataset.v;render();break;
-  case 'ctag':U.ctag=b.dataset.v;render();break;
+  case 'ctag':U.ctag=b.dataset.v;U.clim=150;render();break;
+  case 'cmore':U.clim=(U.clim||150)+300;render();break;
   case 'import':importModal();break;
   case 'sample-import':importRows(parseCsv('First Name,Last Name,Phone,Email,Tags\nGabriela,Ríos,+52 55 7011 2233,gaby.rios@correo.mx,"VIP, Frecuente"\nÓscar,Maldonado,+52 55 7144 5566,o.maldonado@correo.mx,Empresa\nSofía,Hernández,+52 55 1000 1000,sofia.hernandez@correo.mx,Newsletter\nYolanda,Cázares,+52 55 7277 8899,y.cazares@correo.mx,'));break;
   case 'new-contact':openModal(`<div class="row"><h2>Nuevo contacto</h2>${X}</div><div class="grid g2"><label class="field" for="ncF"><span>Nombre</span><input type="text" id="ncF"></label><label class="field" for="ncL"><span>Apellido</span><input type="text" id="ncL"></label></div><label class="field" for="ncP"><span>Teléfono</span><input type="tel" id="ncP"></label><label class="field" for="ncE"><span>Correo</span><input type="email" id="ncE"></label><div class="row" style="justify-content:flex-end"><button class="btn" data-action="close">Cancelar</button><button class="btn primary" data-action="create-contact">Agregar</button></div>`);break;
