@@ -20,9 +20,30 @@ services:
       - DATA_DIR=/data
       - SITE_HOSTS=${SITE_HOSTS:-}
       - TZ_RESTAURANT=America/Cancun
+      - WA_URL=http://wa:3000
     volumes:
       - platinum-data:/data
       - platinum-code:/app
+  # WhatsApp engine (GOWA, whatsmeow). Internal network only: no published port.
+  # The app talks to it at http://wa:3000 and receives incoming messages on app:3001 (not exposed by Caddy).
+  wa:
+    image: aldinokemal2104/go-whatsapp-web-multidevice:latest
+    restart: unless-stopped
+    command: ["rest"]
+    environment:
+      - APP_PORT=3000
+      - APP_OS=Platinum Kosher
+      - APP_TIMEZONE=America/Cancun
+      - APP_ALLOW_UNAUTHENTICATED=true
+      - APP_UI_ENABLED=false
+      - MCP_ENABLED=false
+      - WHATSAPP_WEBHOOK=http://app:3001/wa-hook
+      - WHATSAPP_WEBHOOK_EVENTS=message
+      - WHATSAPP_WEBHOOK_IGNORE_JIDS=@g.us
+      - WHATSAPP_AUTO_DOWNLOAD_MEDIA=false
+      - WHATSAPP_AUTO_REJECT_CALL=false
+    volumes:
+      - wa-data:/app/storages
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -35,6 +56,7 @@ services:
     depends_on:
       - app
 volumes:
+  wa-data:
   platinum-data:
   platinum-code:
   caddy-data:

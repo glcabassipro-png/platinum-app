@@ -210,32 +210,49 @@ function mailNewReservations(ops) {
   }
 }
 
-/* ---------- WhatsApp automático (moteur WaCalls/whatsmeow de CliniSell, instancia propia del resto) ----------
-   La clave se guarda solo en el servidor (kv 'wa'), nunca se devuelve al navegador.
-   WA_ROUTES: rutas del moteur. Se completan con la ficha de la API (pendiente): mientras ready=false no se envía nada. */
-const WA_ROUTES = { ready: false, status: null, qr: null, send: null };
+/* ---------- WhatsApp: moteur propio (GOWA, whatsmeow) en el mismo servidor, contenedor «wa», red interna.
+   Conectar por QR desde Ajustes, confirmación y recordatorio automáticos, y bandeja de chats en la app. ---------- */
+const WA_URL = (process.env.WA_URL || '').replace(/\/+$/, '');
+const WA_DEV = process.env.WA_DEVICE || 'platinum';
 const waCfg = () => kvGet('wa') || {};
-const waOn = () => { const c = waCfg(); return !!(WA_ROUTES.ready && c.base && c.apiKey && c.instance); };
-function waNumber(phone) { const raw = String(phone || '').trim(); let d = raw.replace(/\D/g, ''); if (!d) return ''; if (!raw.startsWith('+') && d.length === 10) d = '52' + d; return d.length >= 11 ? d : ''; }
-async function waCall(kind, body) {
-  const c = waCfg(); const rt = WA_ROUTES[kind]; if (!rt || !c.base || !c.apiKey) return { ok: false, error: 'not-configured' };
-  const path = rt.path.replace('{instance}', encodeURIComponent(c.instance || ''));
+let WA_STATE = { at: 0, ok: false, loggedIn: false, jid: '' };
+async function gowa(method, path, body, raw) {
+  if (!WA_URL) return { ok: false, error: 'no-engine' };
   try {
-    const r = await fetch(c.base.replace(/\/+$/, '') + path, { method: rt.method || 'GET', headers: { 'content-type': 'application/json', ...rt.auth(c.apiKey) }, body: body ? JSON.stringify(rt.body ? rt.body(body, c) : body) : undefined, signal: AbortSignal.timeout(15000) });
+    const r = await fetch(WA_URL + path, { method, headers: { 'content-type': 'application/json', 'x-device-id': WA_DEV }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20000) });
+    if (raw) return r.ok ? { ok: true, buf: Buffer.from(await r.arrayBuffer()), type: r.headers.get('content-type') || 'image/png' } : { ok: false, status: r.status };
     const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) {}
-    return r.ok ? { ok: true, data: j || txt } : { ok: false, status: r.status, error: (j && (j.error || j.message)) || txt.slice(0, 200) };
+    return r.ok ? { ok: true, data: j && j.results !== undefined ? j.results : j } : { ok: false, status: r.status, error: (j && (j.message || j.code)) || txt.slice(0, 200) };
   } catch (e) { return { ok: false, error: String(e.message || e) }; }
 }
+async function waEnsureDevice() {
+  const l = await gowa('GET', '/devices'); if (!l.ok) return l;
+  const list = Array.isArray(l.data) ? l.data : (l.data && (l.data.devices || l.data.data)) || [];
+  if (list.some(d => (d.id || d.device_id) === WA_DEV)) return { ok: true };
+  return gowa('POST', '/devices', { device_id: WA_DEV });
+}
+async function waStatus(force) {
+  if (!force && Date.now() - WA_STATE.at < 10000) return WA_STATE;
+  if (!WA_URL) return (WA_STATE = { at: Date.now(), ok: false, engine: false, loggedIn: false });
+  await waEnsureDevice();
+  const s = await gowa('GET', '/app/status'); const d = s.data || {};
+  WA_STATE = { at: Date.now(), engine: s.ok || s.status === 400 || s.status === 404, ok: s.ok, connected: !!d.is_connected, loggedIn: !!d.is_logged_in, jid: d.jid || '' };
+  return WA_STATE;
+}
+const waOn = () => !!(WA_URL && WA_STATE.loggedIn);
+function waNumber(phone) { const raw = String(phone || '').trim(); let d = raw.replace(/\D/g, ''); if (!d) return ''; if (!raw.startsWith('+') && d.length === 10) d = '52' + d; return d.length >= 11 ? d : ''; }
+const jidDigits = j => String(j || '').split('@')[0].split(':')[0];
+async function waSend(to, text) { const r = await gowa('POST', '/send/message', { phone: to.includes('@') ? to : to + '@s.whatsapp.net', message: text }); if (!r.ok) WA_STATE.at = 0; return r; }
 function waLog(entry) { const l = kvGet('waLog') || []; l.unshift({ at: Date.now(), ...entry }); kvSet('waLog', l.slice(0, 300)); }
-function waSentToday() { const d0 = todayISO(0); return (kvGet('waLog') || []).filter(x => x.ok && new Date(x.at).toISOString().slice(0, 10) >= d0).length; }
+function waSentToday() { const d0 = todayISO(0); return (kvGet('waLog') || []).filter(x => x.ok && x.auto && new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(x.at)) >= d0).length; }
 function waText(autoId, r, c) {
-  const a = getDoc('automations', autoId); if (!a || a.on === false) return null; const R = restaurant();
+  const a = getDoc('automations', autoId); if (!a || a.on === false) return null; const R = restaurant(); const st = (getDoc('meta', 'settings') || {}).v || {};
   const [y, mo, d] = r.date.split('-').map(Number);
-  const v = { nombre: c.first && c.first !== 'Sin nombre' ? c.first : '', apellido: c.last || '', fecha: new Date(Date.UTC(y, mo - 1, d, 12)).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), hora: r.time, personas: String(r.covers), restaurante: R.name, link_resena: (getDoc('meta', 'settings') || {}).v?.review || '', link_reserva: (getDoc('meta', 'settings') || {}).v?.booking || '' };
+  const v = { nombre: c.first && c.first !== 'Sin nombre' ? c.first : '', apellido: c.last || '', fecha: new Date(Date.UTC(y, mo - 1, d, 12)).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), hora: r.time, personas: String(r.covers), restaurante: R.name, link_resena: st.review || '', link_reserva: st.booking || '' };
   return String(a.text || '').replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m).replace(/ ,/g, ',');
 }
 const WAQ = []; let waBusy = false;
-function waQueue(kind, rid) { if (!waOn() || WAQ.some(q => q.rid === rid && q.kind === kind)) return; WAQ.push({ kind, rid }); waPump(); }
+function waQueue(kind, rid) { if (!waOn() || WAQ.some(q => q.rid === rid && q.kind === kind) || kvGet('wa:' + kind + ':' + rid)) return; WAQ.push({ kind, rid }); waPump(); }
 async function waPump() {
   if (waBusy) return; waBusy = true;
   try {
@@ -246,10 +263,10 @@ async function waPump() {
       const ct = getDoc('contacts', r.contactId) || {}; const to = waNumber(ct.phone);
       const text = waText(kind === 'confirm' ? 'a1' : 'a2', r, ct); if (!to || !text) continue;
       kvSet(key, Date.now());
-      const out = await waCall('send', { to, text });
-      waLog({ ok: out.ok, what: kind === 'confirm' ? 'Confirmación' : 'Recordatorio', rid, name: [ct.first, ct.last].filter(Boolean).join(' '), err: out.ok ? undefined : String(out.error || out.status) });
+      const out = await waSend(to, text);
+      waLog({ ok: out.ok, auto: true, what: kind === 'confirm' ? 'Confirmación' : 'Recordatorio', rid, name: [ct.first, ct.last].filter(Boolean).join(' '), err: out.ok ? undefined : String(out.error || out.status) });
       const cur = getDoc('reservations', rid); if (cur) { cur.wa = out.ok ? 'enviado' : 'error'; putDoc('reservations', rid, cur); }
-      await new Promise(res => setTimeout(res, 6000 + Math.random() * 9000)); // pausa entre mensajes para proteger el número
+      await new Promise(res => setTimeout(res, 6000 + Math.random() * 9000)); // pausa entre mensajes automáticos para proteger el número
     }
   } finally { waBusy = false; }
 }
@@ -257,11 +274,24 @@ function waNewReservations(list) {
   if (!waOn() || waCfg().confirm === false) return; const today = todayISO(0);
   for (const r of list) if (r && r.date >= today && r.source !== 'Go High Level' && ['confirmada', 'pendiente'].includes(r.status)) waQueue('confirm', r.id);
 }
-function waReminders() {
-  const c = waCfg(); if (!waOn() || c.remind === false) return; const today = todayISO(0), now = nowMinutes(), before = (c.remindHours || 3) * 60;
+async function waTick() {
+  if (!WA_URL) return; await waStatus(); const c = waCfg(); if (!waOn() || c.remind === false) return;
+  const today = todayISO(0), now = nowMinutes(), before = (c.remindHours || 3) * 60;
   for (const r of all('reservations')) if (r.date === today && ['confirmada', 'pendiente'].includes(r.status) && toMin(r.time) - now <= before && toMin(r.time) - now > 20 && !(Date.now() - (kvGet('wa:confirm:' + r.id) || 0) < 2 * 3600e3)) waQueue('remind', r.id);
 }
-setInterval(waReminders, 60e3).unref();
+setInterval(() => waTick().catch(() => {}), 60e3).unref();
+// Mensajes entrantes: el moteur los avisa por un puerto interno (no publicado por Caddy).
+function waIncoming(ev) {
+  if (!ev || ev.event !== 'message' || !ev.payload) return; const p = ev.payload; if (p.is_from_me) return;
+  const chat = String(p.chat_id || p.from || ''); if (!chat || /@g\.us$|@broadcast$|@newsletter$/.test(chat)) return;
+  const n = kvGet('waNew') || {}; n[chat] = { at: Date.now(), name: p.from_name || p.sender_display_name || '', text: String(p.body || (p.media_type ? '[' + p.media_type + ']' : '')).slice(0, 140) }; kvSet('waNew', n);
+  kvSet('waInboxAt', Date.now());
+}
+if (WA_URL) http.createServer(async (req, res) => {
+  if (req.method === 'POST' && req.url.split('?')[0] === '/wa-hook') { try { waIncoming(await readBody(req, 2e6)); } catch (e) {} res.writeHead(200); return res.end('ok'); }
+  res.writeHead(404); res.end();
+}).listen(+process.env.WA_HOOK_PORT || 3001);
+function contactByJid(jid) { const d = jidDigits(jid).slice(-10); if (d.length < 10) return null; return all('contacts').find(c => String(c.phone || '').replace(/\D/g, '').slice(-10) === d) || null; }
 
 /* ---------- public booking ---------- */
 function activeTables() { return all('tables').filter(t => t.active && !t.walkin).map(t => ({ id: t.id, label: t.label, zone: t.zone, min: t.min, seats: t.seats, slots: t.slots || [] })); }
@@ -447,16 +477,14 @@ async function handle(req, res) {
       kvSet('mail', c); return send(res, 200, { ok: true });
     }
     if (p === '/api/wa' && m === 'GET') {
-      if (!ADMIN.has(me.role)) return send(res, 403, { error: 'role' });
-      const c = waCfg(); const st = waOn() && WA_ROUTES.status ? await waCall('status') : null;
-      return send(res, 200, { ready: WA_ROUTES.ready, configured: !!(c.base && c.apiKey && c.instance), base: c.base || '', instance: c.instance || '', keyEnd: c.apiKey ? c.apiKey.slice(-4) : '', confirm: c.confirm !== false, remind: c.remind !== false, remindHours: c.remindHours || 3, dailyLimit: c.dailyLimit || 150, sentToday: waSentToday(), status: st, log: (kvGet('waLog') || []).slice(0, 30) });
+      const st = await waStatus(url.searchParams.get('fresh') === '1'); const c = waCfg(); const nw = kvGet('waNew') || {};
+      const out = { engine: !!WA_URL, connected: !!st.loggedIn, jid: st.jid ? '+' + jidDigits(st.jid) : '', newChats: Object.keys(nw).length, inboxAt: kvGet('waInboxAt') || 0 };
+      if (ADMIN.has(me.role)) Object.assign(out, { confirm: c.confirm !== false, remind: c.remind !== false, remindHours: c.remindHours || 3, dailyLimit: c.dailyLimit || 150, sentToday: waSentToday(), log: (kvGet('waLog') || []).slice(0, 30) });
+      return send(res, 200, out);
     }
     if (p === '/api/wa' && m === 'POST') {
       if (!ADMIN.has(me.role)) return send(res, 403, { error: 'role' });
       const b = await readBody(req, 5e3); const c = waCfg();
-      if (typeof b.base === 'string') { const u = b.base.trim(); if (u && !/^https:\/\/[^\s/]+/.test(u)) return send(res, 400, { error: 'url' }); c.base = u; }
-      if (typeof b.instance === 'string') c.instance = b.instance.trim().slice(0, 120);
-      if (typeof b.apiKey === 'string' && b.apiKey.trim()) c.apiKey = b.apiKey.trim();
       for (const k of ['confirm', 'remind']) if (typeof b[k] === 'boolean') c[k] = b[k];
       if (b.remindHours) c.remindHours = Math.max(1, Math.min(12, +b.remindHours || 3));
       if (b.dailyLimit) c.dailyLimit = Math.max(10, Math.min(500, +b.dailyLimit || 150));
@@ -464,17 +492,47 @@ async function handle(req, res) {
     }
     if (p === '/api/wa/qr' && m === 'GET') {
       if (!ADMIN.has(me.role)) return send(res, 403, { error: 'role' });
-      if (!WA_ROUTES.qr) return send(res, 200, { ok: false, error: 'routes' });
-      return send(res, 200, await waCall('qr'));
+      const st = await waStatus(true); if (st.loggedIn) return send(res, 200, { ok: true, connected: true });
+      await waEnsureDevice();
+      let l = await gowa('GET', '/devices/' + encodeURIComponent(WA_DEV) + '/login');
+      if (!l.ok) l = await gowa('GET', '/app/login');
+      if (!l.ok || !l.data || !l.data.qr_link) return send(res, 200, { ok: false, error: l.error || l.status || 'qr' });
+      let path = l.data.qr_link; try { const u = new URL(path); path = u.pathname + u.search; } catch (e) {}
+      const img = await gowa('GET', path, null, true);
+      if (!img.ok) return send(res, 200, { ok: false, error: 'qr-image' });
+      return send(res, 200, { ok: true, img: 'data:' + img.type + ';base64,' + img.buf.toString('base64'), ttl: l.data.qr_duration || 30 });
+    }
+    if (p === '/api/wa/logout' && m === 'POST') {
+      if (!ADMIN.has(me.role)) return send(res, 403, { error: 'role' });
+      let r = await gowa('POST', '/devices/' + encodeURIComponent(WA_DEV) + '/logout'); if (!r.ok) r = await gowa('GET', '/app/logout');
+      WA_STATE.at = 0; return send(res, 200, { ok: r.ok });
     }
     if (p === '/api/wa/test' && m === 'POST') {
       if (!ADMIN.has(me.role)) return send(res, 403, { error: 'role' });
-      const b = await readBody(req, 5e3); const to = waNumber(b.to);
-      if (!to) return send(res, 400, { error: 'phone' });
-      if (!WA_ROUTES.send) return send(res, 200, { ok: false, error: 'routes' });
-      const out = await waCall('send', { to, text: 'Prueba de WhatsApp desde la app de Platinum. Si recibes este mensaje, el envío automático funciona.' });
+      const b = await readBody(req, 5e3); const to = waNumber(b.to); if (!to) return send(res, 400, { error: 'phone' });
+      const out = await waSend(to, 'Prueba de WhatsApp desde la app de Platinum. Si recibes este mensaje, el envío automático funciona.');
       waLog({ ok: out.ok, what: 'Prueba', name: '+' + to, err: out.ok ? undefined : String(out.error || out.status) });
-      return send(res, 200, out);
+      return send(res, 200, { ok: out.ok, error: out.error });
+    }
+    if (p === '/api/wa/chats' && m === 'GET') {
+      const r = await gowa('GET', '/chats?limit=60' + (url.searchParams.get('q') ? '&search=' + encodeURIComponent(url.searchParams.get('q')) : ''));
+      if (!r.ok) return send(res, 200, { ok: false, error: r.error || r.status });
+      const nw = kvGet('waNew') || {}; const list = (Array.isArray(r.data) ? r.data : (r.data && r.data.data) || []).filter(c => !/@g\.us$|@broadcast$|@newsletter$/.test(c.jid || ''));
+      return send(res, 200, { ok: true, chats: list.map(c => { const ct = contactByJid(c.jid); return { jid: c.jid, name: ct ? [ct.first, ct.last].filter(Boolean).join(' ') : (c.name || ''), phone: /@s\.whatsapp\.net$/.test(c.jid) ? '+' + jidDigits(c.jid) : '', contactId: ct ? ct.id : null, at: c.last_message_time || c.updated_at || '', isNew: !!nw[c.jid], preview: nw[c.jid] ? nw[c.jid].text : '' }; }) });
+    }
+    if (p.startsWith('/api/wa/chat/') && m === 'GET') {
+      const jid = decodeURIComponent(p.slice('/api/wa/chat/'.length));
+      const r = await gowa('GET', '/chat/' + encodeURIComponent(jid) + '/messages?limit=60');
+      if (!r.ok) return send(res, 200, { ok: false, error: r.error || r.status });
+      const nw = kvGet('waNew') || {}; if (nw[jid]) { delete nw[jid]; kvSet('waNew', nw); }
+      const msgs = (r.data && r.data.data) || []; const ct = contactByJid(jid);
+      return send(res, 200, { ok: true, jid, contactId: ct ? ct.id : null, name: ct ? [ct.first, ct.last].filter(Boolean).join(' ') : ((r.data && r.data.chat_info && r.data.chat_info.name) || ''), messages: msgs.map(x => ({ id: x.id, me: !!x.is_from_me, text: x.content || '', media: x.media_type || '', at: x.timestamp })).sort((a, b) => String(a.at).localeCompare(String(b.at))) });
+    }
+    if (p === '/api/wa/send' && m === 'POST') {
+      const b = await readBody(req, 20e3); const text = String(b.text || '').trim().slice(0, 4000);
+      const to = b.jid ? String(b.jid) : waNumber(b.phone); if (!to || !text) return send(res, 400, { error: 'invalid' });
+      const out = await waSend(to, text); waLog({ ok: out.ok, what: 'Mensaje de ' + (me.name || 'equipo'), name: b.name || to, err: out.ok ? undefined : String(out.error || out.status) });
+      return send(res, 200, { ok: out.ok, error: out.error });
     }
     if (p === '/api/mail/test' && m === 'POST') {
       if (!ADMIN.has(me.role)) return send(res, 403, { error: 'role' });

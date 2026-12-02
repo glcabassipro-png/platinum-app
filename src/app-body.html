@@ -374,6 +374,7 @@ async function boot(){
  save();sideFoot();loadAccounts();loadMenu();render();
  if(/importar/.test(location.search)&&isAdmin()&&!S.settings.ghlImported){location.hash='#contactos';setTimeout(importModal,300)}
  setInterval(poll,15000);
+ setInterval(()=>{if(!document.hidden)loadWa()},30000);
  setInterval(()=>{if(U.nowLive&&S){U.now=nowMin();if(['hoy','plano'].includes(route()))softRender()}},60000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 }
@@ -430,7 +431,7 @@ function autoPlace(){
 }
 
 /* ---------- Router ---------- */
-const ROUTES=[['hoy','Hoy','today'],['plano','Plano','plan'],['reservaciones','Reservaciones','resa'],['horarios','Horarios','clock'],['contactos','Contactos','contacts'],['recordatorios','Recordatorios','relances'],['sitio','Sitio web','web'],['equipo','Equipo','team'],['ajustes','Ajustes','reglages']];
+const ROUTES=[['hoy','Hoy','today'],['plano','Plano','plan'],['reservaciones','Reservaciones','resa'],['whatsapp','WhatsApp','wa'],['horarios','Horarios','clock'],['contactos','Contactos','contacts'],['recordatorios','Recordatorios','relances'],['sitio','Sitio web','web'],['equipo','Equipo','team'],['ajustes','Ajustes','reglages']];
 function route(){const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'hoy'}
 function renderNav(){
  const cur=route();
@@ -438,12 +439,12 @@ function renderNav(){
  const calls=S.callQueue.filter(q=>!q.done).length;
  const MAIN=['hoy','plano','reservaciones','contactos'],SHORT={reservaciones:'Reservas'},more=!MAIN.includes(cur);
  $('#tabbar').innerHTML=ROUTES.filter(r=>MAIN.includes(r[0])).map(([id,l,ic])=>`<a href="#${id}" ${id===cur?'aria-current="page"':''}>${I[ic]}<span>${SHORT[id]||l}</span>${id==='reservaciones'&&pending?`<span class="count">${pending}</span>`:''}</a>`).join('')+
-  `<button type="button" data-action="more" ${more?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>${more?esc(ROUTES.find(r=>r[0]===cur)[1]):'Más'}</span>${calls?`<span class="count">${calls}</span>`:''}</button>`;
+  `<button type="button" data-action="more" ${more?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>${more?esc(ROUTES.find(r=>r[0]===cur)[1]):'Más'}</span>${calls+(WAI&&WAI.newChats||0)?`<span class="count">${calls+(WAI&&WAI.newChats||0)}</span>`:''}</button>`;
  const ar=U.armed&&cur==='plano'&&S.reservations.find(x=>x.id===U.armed);
  const fab=['hoy','plano','reservaciones','contactos'].includes(cur)&&!U.edit&&!ar;
  $('#fab').innerHTML=fab?`<button class="fab" data-action="new-resa" aria-label="Nueva reservación">${I.plus}<span>Reservar</span></button>`:'';
  $('#armbar').innerHTML=ar?`<div class="armbar" role="status"><span>Toca una mesa para ${esc(fullName(C(ar.contactId)))} · ${ar.covers} p.</span><button class="btn sm" data-action="disarm">Cancelar</button></div>`:'';
- $('#nav').innerHTML=ROUTES.map(([id,l,ic])=>`<a href="#${id}" ${id===cur?'aria-current="page"':''}>${I[ic]}<span class="t">${l}</span>${id==='reservaciones'&&pending?`<span class="count">${pending}</span>`:''}${id==='recordatorios'&&calls?`<span class="count">${calls}</span>`:''}</a>`).join('');
+ $('#nav').innerHTML=ROUTES.map(([id,l,ic])=>`<a href="#${id}" ${id===cur?'aria-current="page"':''}>${I[ic]}<span class="t">${l}</span>${id==='reservaciones'&&pending?`<span class="count">${pending}</span>`:''}${id==='recordatorios'&&calls?`<span class="count">${calls}</span>`:''}${id==='whatsapp'&&WAI&&WAI.newChats?`<span class="count">${WAI.newChats}</span>`:''}</a>`).join('');
 }
 function render(){
  if(!S)return;
@@ -729,31 +730,64 @@ VIEWS.contactos=()=>{
   </tbody></table></div>${all.length>lim?`<div class="row" style="justify-content:center;margin-top:12px"><span class="small muted">${lim} de ${all.length.toLocaleString('es-MX')} · usa la búsqueda para encontrar a alguien</span><button class="btn sm" data-action="cmore">Ver más</button></div>`:''}`;
 };
 
-let WAI=null;async function loadWa(){try{WAI=await api('/api/wa')}catch(e){WAI=false}if(['ajustes','recordatorios'].includes(route()))softRender()}
+let WAI=null;async function loadWa(){try{WAI=await api('/api/wa')}catch(e){WAI=false}renderNav();if(['ajustes','recordatorios'].includes(route()))softRender()}
 function waCard(){
- const oneTap=`<div class="small muted">Mientras tanto, en cada reservación el botón <b>Confirmación</b> o <b>Recordatorio</b> abre WhatsApp con el texto listo.</div>`;
- if(!isAdmin())return `<div class="card auto"><span class="chan wa">${I.wa}</span><div class="body"><h3>WhatsApp del restaurante</h3>${oneTap}</div></div>`;
- if(WAI===null){loadWa();return ''}if(WAI===false)return '';const w=WAI,live=w.ready&&w.configured,st=w.status&&w.status.ok;
- const pill=live?(st?'<span class="pill p-free">Conectado</span>':'<span class="pill p-warn">Falta escanear el QR</span>'):w.configured?'<span class="pill p-warn">Esperando la ficha del motor</span>':'<span class="pill p-occ">Sin configurar</span>';
- return `<div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><div class="row"><span class="chan wa">${I.wa}</span><h3 style="margin:0">WhatsApp automático</h3></div>${pill}</div>
- <p class="small">Envía solo la <b>confirmación</b> de cada reservación nueva y el <b>recordatorio</b> el mismo día, desde el +52 322 124 1247, con los textos de <a href="#recordatorios">Recordatorios</a>. Usa el motor WhatsApp de CliniSell (instancia propia del restaurante).</p>
- ${w.ready?'':`<div class="notice small" style="margin-bottom:10px">Ya puedes guardar la dirección, la instancia y la clave. Los envíos empiezan cuando las rutas del motor estén conectadas (falta su ficha técnica).</div>`}
- <div class="grid g2"><label class="field" for="waB"><span>Dirección del motor</span><input type="text" inputmode="url" id="waB" value="${esc(w.base||'https://platinum.clinisell.duckdns.org')}" autocomplete="off"></label>
-  <label class="field" for="waI"><span>ID de la instancia</span><input type="text" id="waI" value="${esc(w.instance)}" autocomplete="off"></label>
-  <label class="field" for="waK"><span>Clave API${w.keyEnd?` (actual: …${esc(w.keyEnd)})`:''}</span><input type="password" id="waK" autocomplete="off" placeholder="${w.keyEnd?'Dejar vacío para no cambiarla':'Pega aquí la clave'}"></label>
-  <label class="field" for="waH"><span>Recordatorio</span><select id="waH">${[1,2,3,4,5,6].map(h=>`<option value="${h}" ${h===w.remindHours?'selected':''}>${h} h antes</option>`).join('')}</select></label>
-  <label class="h-sw"><input type="checkbox" id="waC" ${w.confirm?'checked':''}><span>Enviar la confirmación</span></label>
-  <label class="h-sw"><input type="checkbox" id="waR" ${w.remind?'checked':''}><span>Enviar el recordatorio</span></label></div>
- <p class="small muted">Límite: ${w.dailyLimit} mensajes al día, con pausas entre cada uno para proteger el número. Hoy: ${w.sentToday}.</p>
- <div class="row" style="justify-content:flex-end;margin-top:8px">${live?`<button class="btn" data-action="wa-qr">Ver el código QR</button><button class="btn" data-action="wa-test">Enviar una prueba</button>`:''}<button class="btn primary" data-action="wa-save">Guardar</button></div>
- ${w.log&&w.log.length?`<h3 style="margin-top:14px">Últimos envíos</h3><div class="panel-list small">${w.log.slice(0,10).map(l=>`<div class="it"><span>${esc(new Date(l.at).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} · ${esc(l.what)} · ${esc(l.name||'')}</span><span class="pill p-${l.ok?'free':'occ'}">${l.ok?'Enviado':'Error'}</span></div>`).join('')}</div>`:''}
- ${oneTap}</div>`}
+ if(WAI===null){loadWa();return ''}if(WAI===false)return '';const w=WAI;
+ if(!w.engine)return `<div class="card" style="margin-top:16px"><div class="row"><span class="chan wa">${I.wa}</span><h3 style="margin:0">WhatsApp</h3></div><p class="small">El motor de WhatsApp todavía no está instalado en el servidor.</p></div>`;
+ const pill=w.connected?`<span class="pill p-free">Conectado ${esc(w.jid)}</span>`:'<span class="pill p-occ">No conectado</span>';
+ const adm=isAdmin();
+ return `<div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><div class="row"><span class="chan wa">${I.wa}</span><h3 style="margin:0">WhatsApp del restaurante</h3></div>${pill}</div>
+ <p class="small">${w.connected?'Los mensajes salen del WhatsApp del restaurante. La confirmación y el recordatorio se envían solos, y el equipo contesta a los clientes desde <a href="#whatsapp">WhatsApp</a> en el menú.':'Conecta el teléfono del restaurante (+52 322 124 1247) escaneando un código QR. Después, las confirmaciones y los recordatorios salen solos y puedes chatear con los clientes desde la app.'}</p>
+ ${adm?`<div class="row" style="margin:6px 0 12px">${w.connected?`<button class="btn" data-action="wa-test">Enviar una prueba</button><button class="btn ghost" data-action="wa-logout">Desconectar</button>`:`<button class="btn primary" data-action="wa-qr">${I.wa} Conectar con el código QR</button>`}</div>
+ <div class="grid g2"><label class="h-sw"><input type="checkbox" id="waC" data-wa="confirm" ${w.confirm?'checked':''}><span>Enviar la confirmación al reservar</span></label>
+  <label class="field" for="waH" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="waR" data-wa="remind" ${w.remind?'checked':''} style="width:18px;height:18px;accent-color:var(--free)"><span style="font-size:.8rem;font-weight:600;color:var(--muted)">Recordatorio el mismo día,</span><select id="waH" data-wa="remindHours" style="width:auto">${[1,2,3,4,5,6].map(h=>`<option value="${h}" ${h===w.remindHours?'selected':''}>${h} h antes</option>`).join('')}</select></label></div>
+ <p class="small muted">Para proteger el número: máximo ${w.dailyLimit} mensajes automáticos al día, con pausas entre cada uno. Hoy: ${w.sentToday}. Los textos se cambian en <a href="#recordatorios">Recordatorios</a>.</p>
+ ${w.log&&w.log.length?`<details><summary class="small"><b>Últimos envíos</b></summary><div class="panel-list small" style="margin-top:8px">${w.log.slice(0,15).map(l=>`<div class="it"><span>${esc(new Date(l.at).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} · ${esc(l.what)} · ${esc(l.name||'')}</span><span class="pill p-${l.ok?'free':'occ'}" title="${esc(l.err||'')}">${l.ok?'Enviado':'Error'}</span></div>`).join('')}</div></details>`:''}`:''}</div>`}
+/* QR: se renueva solo y se cierra cuando el teléfono queda conectado */
+let QRT=null;
+function waQrModal(){
+ openModal(`<div class="row"><h2>Conectar el WhatsApp del restaurante</h2>${X}</div>
+ <ol class="small" style="margin:0 0 12px;padding-left:18px;display:grid;gap:4px"><li>En el teléfono del restaurante, abre <b>WhatsApp</b>.</li><li>Toca <b>⋮</b> (o Configuración en iPhone) › <b>Dispositivos vinculados</b> › <b>Vincular un dispositivo</b>.</li><li>Apunta la cámara a este código.</li></ol>
+ <div id="waQr" style="display:grid;place-items:center;min-height:280px;background:#fff;border-radius:12px;color:#333">Preparando el código…</div><p class="small muted" id="waQrInfo" style="text-align:center;margin-top:8px">El código cambia cada 30 segundos aproximadamente: si caduca, aparece uno nuevo solo.</p>`);
+ const step=async()=>{clearTimeout(QRT);const box=$('#waQr');if(!box)return;
+  try{const s=await api('/api/wa?fresh=1');if(s.connected){box.innerHTML=`<div style="text-align:center;padding:20px"><div style="font-size:2.4rem">✓</div><b>WhatsApp conectado</b><div class="small">${esc(s.jid)}</div></div>`;$('#waQrInfo').textContent='Ya puedes cerrar esta ventana.';WAI=null;loadWa();return}
+   if(!box.dataset.until||Date.now()>+box.dataset.until){const j=await api('/api/wa/qr');if(!$('#waQr'))return;
+    if(j.connected){QRT=setTimeout(step,500);return}
+    if(j.ok&&j.img){box.innerHTML=`<img src="${j.img}" alt="Código QR de WhatsApp" style="width:264px;height:264px;image-rendering:pixelated">`;box.dataset.until=Date.now()+Math.max(10,(j.ttl||30)-3)*1000}
+    else box.textContent='No se pudo obtener el código. Reintentando…'}
+  }catch(e){if($('#waQr'))$('#waQr').textContent='Sin conexión con el servidor. Reintentando…'}
+  QRT=setTimeout(step,3000)};
+ step()}
+/* Bandeja de WhatsApp: chats del número del restaurante */
+const WAV={chats:null,chat:null,err:'',t:null,q:''};
+async function waLoadChats(){try{const j=await api('/api/wa/chats'+(WAV.q?'?q='+encodeURIComponent(WAV.q):''));WAV.chats=j.ok?j.chats:[];WAV.err=j.ok?'':'No se pudo leer los chats.'}catch(e){WAV.chats=WAV.chats||[];WAV.err='Sin conexión con el servidor.'}if(route()==='whatsapp')waPaint()}
+async function waLoadChat(jid,scroll){try{const j=await api('/api/wa/chat/'+encodeURIComponent(jid));if(U.waChat!==jid)return;WAV.chat=j.ok?j:{jid,messages:[],name:'',err:1}}catch(e){}if(route()==='whatsapp'){waPaint();if(scroll!==false){const m=$('#waMsgs');if(m)m.scrollTop=m.scrollHeight}}}
+function waTime(a){if(!a)return '';const d=new Date(a);const t=new Date();return d.toDateString()===t.toDateString()?d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('es-MX',{day:'numeric',month:'short'})}
+function waListHtml(){const L=WAV.chats;if(L===null)return '<p class="small muted" style="padding:12px">Cargando…</p>';
+ return (WAV.err?`<p class="small" style="color:var(--occ);padding:8px 12px">${esc(WAV.err)}</p>`:'')+(L.length?L.map(c=>`<button class="wa-it ${c.jid===U.waChat?'on':''} ${c.isNew?'new':''}" data-action="wa-open" data-id="${esc(c.jid)}"><span class="avatar">${esc(((c.name||c.phone||'?').replace(/^\+/,'')[0]||'?').toUpperCase())}</span><span class="wa-it-b"><b>${esc(c.name||c.phone||'Sin nombre')}</b><small>${esc(c.preview||c.phone||'')}</small></span><span class="wa-it-t">${esc(waTime(c.at))}${c.isNew?'<i class="dot"></i>':''}</span></button>`).join(''):'<p class="small muted" style="padding:12px">Todavía no hay conversaciones.</p>')}
+function waChatHtml(){const c=WAV.chat;if(!U.waChat)return `<div class="wa-empty small muted">Elige una conversación.</div>`;
+ const head=`<div class="wa-head"><button class="btn ghost sm wa-back" data-action="wa-back" aria-label="Volver">←</button><div><b>${esc((c&&c.name)||(WAV.chats||[]).find(x=>x.jid===U.waChat)?.name||'+'+U.waChat.split('@')[0])}</b><div class="small muted">${/@s\.whatsapp\.net$/.test(U.waChat)?'+'+esc(U.waChat.split('@')[0]):''}${c&&c.contactId?` · <a href="#" data-action="open-contact" data-id="${c.contactId}">ver ficha</a>`:''}</div></div></div>`;
+ const msgs=!c||c.jid!==U.waChat?'<p class="small muted" style="padding:12px">Cargando…</p>':c.messages.map(m=>`<div class="wa-m ${m.me?'me':''}"><div>${m.text?esc(m.text).replace(/\n/g,'<br>'):`<i class="muted">[${esc(m.media||'mensaje')}]</i>`}</div><small>${esc(waTime(m.at))}</small></div>`).join('')||'<p class="small muted" style="padding:12px">Sin mensajes todavía.</p>';
+ return head+`<div class="wa-msgs" id="waMsgs">${msgs}</div><form class="wa-send" id="waSendF"><textarea id="waTxt" rows="1" placeholder="Escribe un mensaje…" aria-label="Mensaje"></textarea><button class="btn primary" type="submit">Enviar</button></form>`}
+function waPaint(){const l=$('#waList'),c=$('#waChatBox');if(!l||!c)return;l.innerHTML=waListHtml();const typing=document.activeElement&&document.activeElement.id==='waTxt';if(!typing)c.innerHTML=waChatHtml();else{const m=$('#waMsgs');if(m&&WAV.chat&&WAV.chat.jid===U.waChat){const tmp=document.createElement('div');tmp.innerHTML=waChatHtml();m.innerHTML=tmp.querySelector('#waMsgs').innerHTML;m.scrollTop=m.scrollHeight}}
+ $('.wa-wrap')?.classList.toggle('chat-open',!!U.waChat)}
+VIEWS.whatsapp=()=>{
+ if(WAI===null)loadWa();
+ const off=WAI&&WAI.engine&&!WAI.connected;
+ clearInterval(WAV.t);WAV.t=setInterval(()=>{if(route()!=='whatsapp'){clearInterval(WAV.t);return}waLoadChats();if(U.waChat)waLoadChat(U.waChat,false)},8000);
+ setTimeout(()=>{waLoadChats();if(U.waChat)waLoadChat(U.waChat)},0);
+ return `<div class="head"><div><h1>WhatsApp</h1><p>Los chats del número del restaurante. Contesta aquí y el cliente lo recibe en WhatsApp.</p></div>
+  <form class="row" id="waNewF"><input type="tel" id="waNewP" placeholder="Nuevo chat: +52 …" style="width:200px" aria-label="Número para un chat nuevo"><button class="btn" type="submit">Abrir</button></form></div>
+ ${off?`<div class="notice" style="margin-bottom:12px"><b>WhatsApp no está conectado.</b> ${isAdmin()?'<a href="#" data-action="wa-qr">Conectar con el código QR</a>':'Pide a un administrador que lo conecte en Ajustes.'}</div>`:''}
+ <div class="wa-wrap ${U.waChat?'chat-open':''}"><div class="wa-list"><input type="text" id="waQ" placeholder="Buscar" value="${esc(WAV.q)}" aria-label="Buscar un chat"><div id="waList">${waListHtml()}</div></div><div class="wa-chat" id="waChatBox">${waChatHtml()}</div></div>`};
+function waNorm(p){const raw=String(p||'').trim();let d=raw.replace(/\D/g,'');if(!raw.startsWith('+')&&d.length===10)d='52'+d;return d.length>=11?d:''}
 VIEWS.recordatorios=()=>{
  const A=U.editAuto&&S.automations.find(a=>a.id===U.editAuto);
  const nCalls=S.callQueue.filter(q=>!q.done).length;
  let head=`<div class="head"><div><h1>Recordatorios</h1><p>Los textos de los mensajes de WhatsApp. Cambia el texto cuando quieras.</p></div>
   <div class="seg" role="group" aria-label="Pestaña"><button data-action="reltab" data-v="auto" aria-pressed="${U.relTab==='auto'}">Automatizaciones</button><button data-action="reltab" data-v="calls" aria-pressed="${U.relTab==='calls'}">Por llamar (${nCalls})</button><button data-action="reltab" data-v="log" aria-pressed="${U.relTab==='log'}">Historial</button></div></div>`;
- head+=`<div class="notice small" style="margin-bottom:14px"><b>Por ahora el envío no es automático.</b> La confirmación y el recordatorio se envían con un toque desde <a href="#reservaciones">Reservaciones</a> (WhatsApp se abre con este texto ya escrito). Para que salgan solos hay que conectar la API oficial de WhatsApp Business.</div>`;
+ if(WAI===null)loadWa();
+ head+=WAI&&WAI.connected?`<div class="notice small" style="margin-bottom:14px"><b>Envío automático activo.</b> La <b>Confirmación de reservación</b> sale al reservar y el <b>Recordatorio el mismo día</b> unas horas antes, desde el WhatsApp del restaurante. Ajustes › WhatsApp para cambiar los horarios de envío.</div>`:`<div class="notice small" style="margin-bottom:14px"><b>WhatsApp no está conectado.</b> Mientras tanto, la confirmación y el recordatorio se envían con un toque desde <a href="#reservaciones">Reservaciones</a>. Para que salgan solos, conecta el teléfono en <a href="#ajustes">Ajustes</a> con el código QR.</div>`;
  if(A)return head+editorHtml(A);
  if(U.relTab==='calls')return head+`<div class="card"><h2>Llamadas pendientes de hoy</h2><p class="small muted">Se crean solas con los seguimientos por llamada. Llama desde el teléfono del restaurante y márcala como hecha.</p>
   <div class="panel-list">${S.callQueue.map(q=>{const c=C(q.contactId);return `<div class="it" style="align-items:center;flex-wrap:wrap;${q.done?'opacity:.5':''}"><div class="row" style="flex-wrap:nowrap"><span class="chan call">${I.call}</span><div><b>${esc(fullName(c))}</b> <span class="tnum small muted">${esc(c.phone)}</span><div class="small muted">${esc(q.why)}</div></div></div>
@@ -1331,12 +1365,12 @@ document.addEventListener('click',e=>{
   case 'invite':openModal(`<div class="row"><h2>Invitar a alguien</h2>${X}</div><label class="field" for="ivN"><span>Nombre</span><input type="text" id="ivN"></label><label class="field" for="ivE"><span>Correo</span><input type="email" id="ivE"></label><label class="field" for="ivR"><span>Rol</span><select id="ivR">${ROLES.map(r=>`<option ${r==='Equipo'?'selected':''}>${r}</option>`).join('')}</select></label><div class="row" style="justify-content:flex-end"><button class="btn" data-action="close">Cancelar</button><button class="btn primary" data-action="do-invite">Enviar la invitación</button></div>`);break;
   case 'do-invite':{const n=$('#ivN').value.trim(),em=$('#ivE').value.trim();if(!n||!em){toast('Escribe el nombre y el correo');return}
    api('/api/accounts',{method:'POST',body:{name:n,email:em,role:$('#ivR').value}}).then(j=>{loadAccounts();linkModal(n,j.invite,j.mailed)}).catch(e=>toast(e.status===409?'Ya existe una cuenta con ese correo':'No se pudo crear la invitación'));break}
-  case 'wa-save':{const b={base:$('#waB').value.trim(),instance:$('#waI').value.trim(),confirm:$('#waC').checked,remind:$('#waR').checked,remindHours:+$('#waH').value};const k=$('#waK').value.trim();if(k)b.apiKey=k;
-   api('/api/wa',{method:'POST',body:b}).then(()=>{toast('WhatsApp guardado');WAI=null;softRender()}).catch(()=>toast('No se pudo guardar: revisa la dirección (https://…)'));break}
+  case 'wa-qr':waQrModal();break;
+  case 'wa-logout':{if(!b.dataset.ok){b.dataset.ok='1';b.textContent='¿Seguro? Toca otra vez';return}api('/api/wa/logout',{method:'POST'}).then(()=>{toast('WhatsApp desconectado');WAI=null;softRender()}).catch(()=>toast('No se pudo desconectar'));break}
   case 'wa-test':{openModal(`<div class="row"><h2>Enviar una prueba</h2>${X}</div><label class="field" for="waT"><span>Número de WhatsApp</span><input type="tel" id="waT" placeholder="+52 …"></label><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" data-action="wa-test-go">Enviar</button></div>`);break}
-  case 'wa-test-go':{const to=$('#waT').value.trim();if(!to){toast('Escribe un número');return}toast('Enviando…');api('/api/wa/test',{method:'POST',body:{to}}).then(j=>{toast(j.ok?'Prueba enviada':'No se pudo enviar: '+(j.error||''));closeOverlay();WAI=null;softRender()}).catch(()=>toast('No se pudo enviar'));break}
-  case 'wa-qr':{openModal(`<div class="row"><h2>Conectar el WhatsApp del restaurante</h2>${X}</div><p class="small">En el teléfono del restaurante: WhatsApp › Dispositivos vinculados › Vincular un dispositivo, y escanea este código.</p><div id="waQr" style="display:grid;place-items:center;min-height:260px">Cargando…</div>`);
-   api('/api/wa/qr').then(j=>{const el=$('#waQr');if(!el)return;const d=j&&j.data;const img=typeof d==='string'?d:d&&(d.qr||d.qrcode||d.image||d.base64);if(j.ok&&img&&/^data:image|^[A-Za-z0-9+/=]{200,}$/.test(img))el.innerHTML=`<img src="${/^data:/.test(img)?img:'data:image/png;base64,'+img}" alt="Código QR" style="width:260px;height:260px">`;else el.textContent=j.ok?'El teléfono ya está conectado.':'No se pudo obtener el código QR.'}).catch(()=>{const el=$('#waQr');if(el)el.textContent='No se pudo obtener el código QR.'});break}
+  case 'wa-test-go':{const to=$('#waT').value.trim();if(!to){toast('Escribe un número');return}toast('Enviando…');api('/api/wa/test',{method:'POST',body:{to}}).then(j=>{toast(j.ok?'Prueba enviada':'No se pudo enviar');closeOverlay();WAI=null;softRender()}).catch(()=>toast('No se pudo enviar'));break}
+  case 'wa-open':U.waChat=id;WAV.chat=null;const it=(WAV.chats||[]).find(c=>c.jid===id);if(it)it.isNew=false;waPaint();waLoadChat(id);if(WAI)WAI.newChats=Math.max(0,(WAI.newChats||0)-1);renderNav();break;
+  case 'wa-back':U.waChat=null;waPaint();break;
   case 'mail-save':{const b={from:$('#mFrom').value.trim(),fromName:$('#mName').value.trim()};const k=$('#mKey').value.trim();if(k)b.apiKey=k;
    api('/api/mail',{method:'POST',body:b}).then(()=>{toast('Correo guardado');MAIL=null;softRender()}).catch(()=>toast('No se pudo guardar'));break}
   case 'mail-test':{const to=$('#mTo').value.trim();if(!to){toast('Escribe un correo');return}toast('Enviando…');
@@ -1350,6 +1384,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
  const el=e.target,a=el.dataset.action,id=el.dataset.id;
  if(hChange(el))return;
+ if(el.dataset.wa){const k=el.dataset.wa,v=el.type==='checkbox'?el.checked:+el.value;api('/api/wa',{method:'POST',body:{[k]:v}}).then(()=>{toast('Guardado');if(WAI)WAI[k]=v}).catch(()=>toast('No se pudo guardar'));return}
  if(a==='move-time'&&/^\d\d:\d\d$/.test(el.value)){U.moveTime=el.value;render();return}
  if(a==='rdate'&&el.value){U.resDay=isoToDay(el.value);render();return}
  if(a==='set-status'){const r=S.reservations.find(x=>x.id===id);r.status=el.value;save();toast(`Estado: ${el.value}`);render()}
@@ -1359,7 +1394,13 @@ document.addEventListener('change',e=>{
  if(a==='wait-seat'&&el.value){const w=S.waitlist.find(x=>x.id===id);seatW(w,el.value);render();return}
  if(a==='zone'){const t=S.tables.find(t=>t.id===U.selTable);t.zone=el.value;const Z=ZONES[zKey(t)];t.x=Z.W/2;t.y=Z.H/2;save();render()}
 });
-document.addEventListener('input',e=>{if(e.target.id==='cq'){U.cq=e.target.value;const pos=e.target.selectionStart;render();const n=$('#cq');n.focus();n.setSelectionRange(pos,pos)}});
+document.addEventListener('submit',e=>{
+ if(e.target.id==='waSendF'){e.preventDefault();const t=$('#waTxt'),txt=t.value.trim(),jid=U.waChat;if(!txt||!jid)return;t.value='';const c=WAV.chat;if(c&&c.jid===jid){c.messages.push({me:true,text:txt,at:new Date().toISOString()});waPaint();const m=$('#waMsgs');if(m)m.scrollTop=m.scrollHeight}
+  api('/api/wa/send',{method:'POST',body:{jid,text:txt}}).then(j=>{if(!j.ok)toast('No se envió: revisa que WhatsApp esté conectado');setTimeout(()=>waLoadChat(jid),1500)}).catch(()=>toast('No se envió'))}
+ if(e.target.id==='waNewF'){e.preventDefault();const n=waNorm($('#waNewP').value);if(!n){toast('Escribe un número con lada');return}U.waChat=n+'@s.whatsapp.net';WAV.chat={jid:U.waChat,messages:[],name:''};waPaint();$('#waTxt')?.focus()}
+});
+document.addEventListener('keydown',e=>{if(e.target.id==='waTxt'&&e.key==='Enter'&&!e.shiftKey&&!isMob()){e.preventDefault();$('#waSendF').requestSubmit()}});
+document.addEventListener('input',e=>{if(e.target.id==='waQ'){WAV.q=e.target.value;clearTimeout(WAV.qt);WAV.qt=setTimeout(waLoadChats,300);return}if(e.target.id==='cq'){U.cq=e.target.value;const pos=e.target.selectionStart;render();const n=$('#cq');n.focus();n.setSelectionRange(pos,pos)}});
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape')closeOverlay();
  const qi=e.target.closest&&e.target.closest('.qi');
