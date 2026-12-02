@@ -248,6 +248,7 @@ async function loadLive(){
  try{const r=await fetch('/api/public/site',{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();
   if(d.siteOv)applyOv(d.siteOv);
   if(Array.isArray(d.tables)&&d.tables.length)TABLES=d.tables.map(x=>({tid:x.id,id:x.label,z:x.zone==='Terraza'?'out':'in',min:x.min,max:x.seats,slots:x.slots||[]}));
+  if(d.hours&&d.hours.week)HOURS=d.hours;
   TAKEN=d.taken||{};LIVE=true;
   if(Array.isArray(d.menu)&&d.menu[0]&&d.menu[0].cats)MENU=d.menu;
  }catch(e){}
@@ -277,9 +278,20 @@ function drawTiles(c){
  }
 }
 
-/* ---------- Booking logic: each table has its own turnos (from the app); Sun–Thu 14:00–23:15, Fri 11:00–16:00, Sat closed ---------- */
+/* ---------- Booking logic: each table has its own turnos and the restaurant hours come from the app (Horarios).
+   Defaults = Google hours on 02/12/2026, used only if the app cannot be reached. ---------- */
 const dur=size=>size[1]>=7?105:90;
-function hoursFor(d){const w=d.getDay();if(w===6)return null;if(w===5)return[11*60,16*60];return[14*60,23*60+15]}
+let HOURS={week:{0:[['14:00','22:30']],1:[['14:00','22:30']],2:[['14:00','22:30']],3:[['14:00','22:30']],4:[['14:00','22:30']],5:[['10:00','15:00']],6:[['20:00','23:00']]},special:[],lastCall:30};
+const hm=t=>{const[a,b]=String(t).split(':').map(Number);return a*60+b};
+function hoursFor(d){const iso=isoOf(d);const sp=(HOURS.special||[]).find(x=>x.date===iso);const r=sp?(sp.closed?[]:sp.ranges||[]):(HOURS.week[d.getDay()]||[]);return r.length?r:null}
+const DAYN={es:['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'],en:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],he:['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת']};
+const HW={es:{to:' a ',and:' y ',closed:'Cerrado'},en:{to:' to ',and:' & ',closed:'Closed'},he:{to:' עד ',and:' ו',closed:'סגור'}};
+function hTime(t){if(lang!=='en')return t;const m=hm(t),h=Math.floor(m/60)%24,mm=m%60,h12=h%12||12;return h12+(mm?':'+String(mm).padStart(2,'0'):'')+(h<12?' AM':' PM')}
+function hoursList(){const W=HOURS.week,N=DAYN[lang],w=HW[lang],key=i=>JSON.stringify(W[i]||[]),out=[];
+ for(let i=0;i<7;){let j=i;while(j<6&&key(j+1)===key(i))j++;const rg=W[i]||[];
+  const name=j===i?N[i]:j===i+1?N[i]+w.and+(lang==='es'?N[j].toLowerCase():N[j]):N[i]+w.to+(lang==='es'?N[j].toLowerCase():N[j]);
+  out.push([name,rg.length?rg.map(([a,b])=>hTime(a)+' – '+hTime(b)).join(', '):w.closed]);i=j+1}
+ return out}
 function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)/4294967295}
 function tablesFor(size,zone){return TABLES.filter(tb=>tb.max>=size[1]&&tb.min<=size[1]&&(zone==='any'||tb.z===zone))}
 function slots(d,size,zone){
@@ -287,7 +299,7 @@ function slots(d,size,zone){
  const now=new Date();
  const all=[...new Set(tabs.flatMap(tb=>tb.slots||[]))].sort();
  for(const s of all){
-  const [a,b]=s.split(':').map(Number);const m=a*60+b;if(m<h[0]||m>h[1])continue;
+  const [a,b]=s.split(':').map(Number);const m=a*60+b;if(!h.some(([o,c])=>m>=hm(o)&&m<=hm(c)-HOURS.lastCall))continue;
   const dt=new Date(d);dt.setHours(a,b,0,0);if(dt<now)continue;
   const key=d.toDateString()+m;
   const taken=(TAKEN[isoOf(d)]||{})[s]||[];
@@ -310,7 +322,7 @@ function home(){
  ${CFG.gallery?`<div class="gallery" aria-hidden="true">${['steak','mezze','burger','kebab','falafel','sandwich'].map(k=>`<img src="img/site/${k}.jpg" alt="" loading="lazy">`).join('')}</div>`:''}
  <section><div class="wrap split">
   <div class="stack"><span class="eyebrow">${L.nav.reservar}</span><h2>${L.resTitle}</h2><p class="muted">${L.resText}</p><div class="ctas" style="justify-content:flex-start"><a class="btn gold" href="#reservar">${L.reserve}</a></div></div>
-  <div class="card stack"><h3>${L.hoursTitle}</h3><dl class="hours">${L.hours.map(h=>`<dt>${h[0]}</dt><dd dir="ltr" style="text-align:start">${h[1]}</dd>`).join('')}</dl></div>
+  <div class="card stack"><h3>${L.hoursTitle}</h3><dl class="hours">${hoursList().map(h=>`<dt>${h[0]}</dt><dd dir="ltr" style="text-align:start">${h[1]}</dd>`).join('')}</dl></div>
  </div></section>
  <section><div class="wrap split">
   <div class="tile-art"><img src="img/site/papas.jpg" alt="" loading="lazy"></div>
@@ -380,7 +392,7 @@ function render(){
  $('#langs').innerHTML=[['es','ES'],['en','EN'],['he','עב']].map(([k,v])=>`<button data-act="lang" data-v="${k}" aria-pressed="${lang===k}" lang="${k}">${v}</button>`).join('');
  $('#page').innerHTML=r==='menu'?menu():r==='reservar'?booking():home();
  $('#foot').innerHTML=`<div><h3>${L.footFind}</h3><p>Calle 28 Nte. con Calle Cozumel<br>Gonzalo Guerrero, 77712<br>Playa del Carmen, Q.R.</p><p style="margin-top:8px"><a href="${MAPS}" target="_blank" rel="noopener">${L.directions}</a></p></div>
-  <div><h3>${L.footHours}</h3><dl class="hours">${L.hours.map(h=>`<dt>${h[0]}</dt><dd dir="ltr" style="text-align:start">${h[1]}</dd>`).join('')}</dl></div>
+  <div><h3>${L.footHours}</h3><dl class="hours">${hoursList().map(h=>`<dt>${h[0]}</dt><dd dir="ltr" style="text-align:start">${h[1]}</dd>`).join('')}</dl></div>
   <div><h3>${L.footFollow}</h3><p><a href="${IG}" target="_blank" rel="noopener">Instagram @platinum_kosher</a></p><p><a href="${waLink(L.waMsg)}" target="_blank" rel="noopener" dir="ltr">WhatsApp ${WA_SHOW}</a></p><p style="margin-top:8px">✡ ${L.kosher}</p></div>`;
  $('#floatWa').href=waLink(L.waMsg);$('#floatWa').innerHTML=WA_ICON;
  drawTiles($('#heroTiles'));drawTiles($('#sideTiles'));

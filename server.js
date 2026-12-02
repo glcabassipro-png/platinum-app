@@ -213,6 +213,17 @@ function mailNewReservations(ops) {
 /* ---------- public booking ---------- */
 function activeTables() { return all('tables').filter(t => t.active && !t.walkin).map(t => ({ id: t.id, label: t.label, zone: t.zone, min: t.min, seats: t.seats, slots: t.slots || [] })); }
 const TURN = () => ((getDoc('meta', 'settings') || {}).v || {}).turn || 75;
+/* Horario del restaurante: lo edita el equipo en la app (Horarios). Por defecto = horario de Google al 02/12/2026. */
+const HOURS0 = { 0: [['14:00', '22:30']], 1: [['14:00', '22:30']], 2: [['14:00', '22:30']], 3: [['14:00', '22:30']], 4: [['14:00', '22:30']], 5: [['10:00', '15:00']], 6: [['20:00', '23:00']] };
+function hoursInfo() {
+  const s = ((getDoc('meta', 'settings') || {}).v) || {}; const today = todayISO(0);
+  return { week: s.hours || HOURS0, special: (s.special || []).filter(x => x && x.date >= today), lastCall: s.lastCall == null ? 30 : +s.lastCall };
+}
+function openAt(date, time) {
+  const h = hoursInfo(); const sp = h.special.find(x => x.date === date);
+  const rg = sp ? (sp.closed ? [] : sp.ranges || []) : (h.week[new Date(date + 'T12:00:00Z').getUTCDay()] || []);
+  const m = toMin(time); return rg.some(([a, b]) => a && b && m >= toMin(a) && m <= toMin(b) - h.lastCall);
+}
 function busy(tableId, date, time, ignore) {
   const a = toMin(time), d = TURN();
   return all('reservations').some(r => r.id !== ignore && r.tableId === tableId && r.date === date && !['cancelada', 'no-show', 'terminada'].includes(r.status) && Math.abs(toMin(r.time) - a) < d);
@@ -250,11 +261,11 @@ async function handle(req, res) {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-  if (p === '/healthz') return send(res, 200, 'ok v6');
+  if (p === '/healthz') return send(res, 200, 'ok v7');
 
   /* public API */
   if (p === '/api/public/site' && m === 'GET') {
-    return send(res, 200, { siteOv: (getDoc('meta', 'siteOv') || {}).v || null, menu: (getDoc('meta', 'menu') || {}).v || null, tables: activeTables(), taken: takenMap(), today: todayISO(0), now: nowMinutes() });
+    return send(res, 200, { siteOv: (getDoc('meta', 'siteOv') || {}).v || null, menu: (getDoc('meta', 'menu') || {}).v || null, tables: activeTables(), hours: hoursInfo(), taken: takenMap(), today: todayISO(0), now: nowMinutes() });
   }
   if (p === '/api/public/booking' && m === 'POST') {
     if (!rateOk(ip)) return send(res, 429, { error: 'rate' });
@@ -265,6 +276,7 @@ async function handle(req, res) {
     const zone = b.zone === 'in' ? 'Interior' : b.zone === 'out' ? 'Terraza' : null;
     if (!name || digits(phone).length < 10 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return send(res, 400, { error: 'invalid' });
     if (date < todayISO(0) || date > todayISO(60) || (date === todayISO(0) && toMin(time) < nowMinutes())) return send(res, 400, { error: 'past' });
+    if (!openAt(date, time)) return send(res, 409, { error: 'closed' });
     const table = activeTables().filter(t => t.seats >= covers && t.min <= covers && (!zone || t.zone === zone) && t.slots.includes(time) && !busy(t.id, date, time))
       .sort((a, c) => a.seats - c.seats)[0];
     if (!table) return send(res, 409, { error: 'full' });

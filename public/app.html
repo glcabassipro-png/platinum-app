@@ -315,6 +315,55 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 }
 @media (max-width:520px){.g4{grid-template-columns:1fr 1fr}.kpi .v{font-size:1.6rem}h1{font-size:1.45rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Horarios */
+.hs{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2)}
+.hs.err{background:var(--occ-bg);border-color:color-mix(in srgb,var(--occ) 35%,transparent)}
+.hs.warn{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 30%,transparent)}
+.hs.ok{background:var(--free-bg);border-color:color-mix(in srgb,var(--free) 30%,transparent)}
+.hs-i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;color:#fff;background:var(--muted)}
+.hs.err .hs-i{background:var(--occ)}.hs.warn .hs-i{background:var(--warn)}.hs.ok .hs-i{background:var(--free)}
+.hs-m{font-size:.88rem;line-height:1.4;padding-top:1px}.hs-a{grid-column:2;gap:6px}
+.h-how summary{cursor:pointer}.h-how ol{margin:10px 0 0;padding-left:20px;display:grid;gap:6px;font-size:.88rem}
+.h-days{display:grid;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.h-day{display:grid;grid-template-columns:200px 1fr auto;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid var(--line)}
+.h-day:first-child{border-top:0}.h-day.closed{background:var(--surface-2)}
+.h-dn{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.h-sw{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600;color:var(--muted);cursor:pointer}
+.h-sw input{width:18px;height:18px;accent-color:var(--free)}
+.h-rgs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.h-rg{display:inline-flex;align-items:center;gap:6px}.h-rg input{width:auto;min-width:104px;padding:6px 8px}
+.h-g{font-size:.75rem;font-weight:700;white-space:nowrap}.h-g.same{color:var(--free)}.h-g.diff{color:var(--warn)}
+.xbtn.sm{width:26px;height:26px;font-size:.95rem;margin-left:0}
+.h-lc{max-width:320px}
+.h-sps{display:grid;gap:6px}.h-sp{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.h-sp b{text-transform:capitalize}.h-sp .btn{margin-left:auto}
+.h-spf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:10px;align-items:end}
+.h-days-seg{flex-wrap:wrap;align-self:flex-start}.h-days-seg button{padding:6px 10px}
+.h-tl-wrap{display:grid;gap:3px}
+.h-tr{display:grid;grid-template-columns:58px 1fr;gap:8px;align-items:center}
+.h-tl{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:3px 0;font-weight:800;cursor:pointer;display:flex;flex-direction:column;line-height:1.05;align-items:center;color:var(--ink)}
+.h-tl small{font-size:.62rem;font-weight:600;color:var(--muted)}.h-tl:hover{border-color:var(--accent)}
+.h-track{position:relative;height:34px;background:var(--surface-2);border-radius:6px;overflow:hidden}
+.h-axis .h-track{height:16px;background:transparent;overflow:visible}
+.h-axis em{position:absolute;transform:translateX(-50%);font-style:normal;font-size:.68rem;color:var(--muted);top:0}
+.h-tick{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.h-open{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--free) 13%,transparent);border-left:2px solid var(--free);border-right:2px solid var(--free)}
+.h-b{position:absolute;top:4px;bottom:4px;border-radius:5px;font-size:.68rem;font-weight:800;display:flex;align-items:center;padding-left:4px;overflow:hidden;white-space:nowrap;border:1px solid}
+.h-b.ok{background:var(--free);color:#fff;border-color:var(--free)}
+.h-b.off{background:repeating-linear-gradient(135deg,var(--dirty-bg) 0 5px,var(--surface) 5px 10px);color:var(--muted);border-color:var(--line)}
+.h-zone{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:8px 0 2px 66px}
+.h-leg{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted)}.h-leg span{display:inline-flex;align-items:center;gap:6px}
+.h-leg .h-b{position:static;width:22px;height:12px;padding:0}
+.h-open-l{display:inline-block;width:22px;height:12px;background:color-mix(in srgb,var(--free) 13%,transparent);border-left:2px solid var(--free);border-right:2px solid var(--free)}
+.h-gen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.h-prev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;font-variant-numeric:tabular-nums;max-height:260px;overflow:auto;padding:8px 10px;background:var(--surface-2);border-radius:8px}
+.h-chips{display:flex;flex-wrap:wrap;gap:8px}
+.h-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 6px 6px 10px;border-radius:8px;background:var(--free-bg);border:1px solid color-mix(in srgb,var(--free) 30%,transparent)}
+.h-chip b{font-variant-numeric:tabular-nums}.h-chip small{color:var(--muted);font-size:.7rem}
+.h-chip.off{background:var(--surface-2);border-color:var(--line)}.h-chip.off b{color:var(--muted);text-decoration:line-through}
+@media (max-width:860px){.h-day{grid-template-columns:1fr auto;gap:6px 8px}.h-dn{grid-column:1/-1}.h-g{white-space:normal;text-align:end;max-width:110px}.h-days-seg button{padding:6px 8px}.h-dn{justify-content:flex-start;gap:14px}.h-dn b{min-width:92px}
+ .h-spf{grid-template-columns:1fr 1fr}.h-gen{grid-template-columns:1fr 1fr}.h-prev{grid-template-columns:1fr}}
+@media (max-width:520px){.h-tr{grid-template-columns:44px 1fr;gap:5px}.h-zone{margin-left:49px}.h-b{font-size:.6rem;padding-left:2px}.h-rg input{min-width:92px}}
 </style>
 <style>
 .net-bar{background:var(--warn-bg);color:var(--warn);font-size:.82rem;font-weight:700;padding:8px 16px;text-align:center}
@@ -449,6 +498,7 @@ a.btn{text-decoration:none;color:inherit}
 "use strict";
 /* ---------- Icons ---------- */
 const I={
+ clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
  today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>',
  plan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="2"/><rect x="13" y="6.5" width="5" height="4" rx="1"/><circle cx="15.5" cy="16" r="2"/><rect x="6" y="14" width="5" height="4" rx="1"/></svg>',
  resa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>',
@@ -682,6 +732,8 @@ async function boot(){
   if(X)Object.assign(t,{x:X.x,y:X.y,size:X.size,zone:'Interior'});else if(L&&t.active)Object.assign(t,{x:L.x,y:L.y,size:L.size,zone:L.zone,bench:L.bench});else{t.x=Z.W/2;t.y=Z.H/2}});S.settings.planV7=true}
  // planV8: posiciones de la sala en vivo (3D), más espacio entre mesas, validadas por Gabriel el 02/12
  if(!S.settings.planV8){const sl=SILLON();S.tables.forEach(t=>{const L=LAYOUT[t.label],X=sl.find(x=>x.id===t.id);if(X)Object.assign(t,{x:X.x,y:X.y});else if(L&&t.active)Object.assign(t,{x:L.x,y:L.y})});S.settings.planV8=true}
+ // hoursV1: horario único del restaurante (igual al de Google el 02/12/2026) + turnos según la hoja horarios_mesas
+ if(!S.settings.hoursV1){S.settings.hours=cloneH(GOOGLE_HRS);S.settings.google={hours:cloneH(GOOGLE_HRS),checked:'2026-12-02'};if(S.settings.lastCall==null)S.settings.lastCall=30;S.settings.tgen={...TGEN0};if(!S.settings.special)S.settings.special=[];['week','friday','saturday'].forEach(k=>delete S.settings[k]);S.settings.hoursV1=true}
  if(S.waConn==null)S.waConn=false;
  if(!S.siteOv)S.siteOv=null;
  if(!S.waitlist)S.waitlist=[];
@@ -745,7 +797,7 @@ function autoPlace(){
 }
 
 /* ---------- Router ---------- */
-const ROUTES=[['hoy','Hoy','today'],['plano','Plano','plan'],['reservaciones','Reservaciones','resa'],['contactos','Contactos','contacts'],['recordatorios','Recordatorios','relances'],['sitio','Sitio web','web'],['equipo','Equipo','team'],['ajustes','Ajustes','reglages']];
+const ROUTES=[['hoy','Hoy','today'],['plano','Plano','plan'],['reservaciones','Reservaciones','resa'],['horarios','Horarios','clock'],['contactos','Contactos','contacts'],['recordatorios','Recordatorios','relances'],['sitio','Sitio web','web'],['equipo','Equipo','team'],['ajustes','Ajustes','reglages']];
 function route(){const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'hoy'}
 function renderNav(){
  const cur=route();
@@ -1109,7 +1161,7 @@ function siteEditor(){
  const saveBtn=`<div class="row savebar" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" data-action="site-save">Guardar y publicar</button></div>`;
  if(tab==='inicio'){const h=sv(L,'hours');
   return `<div class="card stack">${HOME_FIELDS.map(([g,fs])=>`<h3>${g}</h3>${fs.map(f=>fld(...f)).join('')}`).join('')}
-  <h3>Horario</h3>${fld('hoursTitle','Título')}${h.map((r,i)=>`<div class="grid g2"><input type="text" data-hr="${i}-0" value="${esc(r[0])}" aria-label="Día" dir="${lg.dir}"><input type="text" data-hr="${i}-1" value="${esc(r[1])}" aria-label="Horas" dir="ltr"></div>`).join('')}${saveBtn}</div>`}
+  <h3>Horario</h3>${fld('hoursTitle','Título')}<div class="notice small">Las horas que muestra el sitio salen solas de <a href="#horarios">Horarios</a> (${esc([0,1,2,3,4,5,6].map(w=>DIAS_C[w]+' '+rgTxt(HRS()[w])).join(' · '))}).</div>${saveBtn}</div>`}
  if(tab==='faq'){const f=sv(L,'faq');
   return `<div class="card stack">${fld('faqTitle','Título de la sección')}${f.map((q,i)=>`<fieldset class="stack" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px"><legend class="label">Pregunta ${i+1}</legend><input type="text" data-fq="${i}" value="${esc(q[0])}" aria-label="Pregunta" dir="${lg.dir}"><textarea data-fa="${i}" rows="3" aria-label="Respuesta" dir="${lg.dir}">${esc(q[1])}</textarea><div class="row" style="justify-content:flex-end"><button class="btn sm danger" data-action="faq-del" data-i="${i}">Quitar</button></div></fieldset>`).join('')}
   <div class="row savebar" style="justify-content:space-between;margin-top:6px"><button class="btn" data-action="faq-add">${I.plus} Agregar una pregunta</button><button class="btn primary" data-action="site-save">Guardar y publicar</button></div></div>`}
@@ -1181,9 +1233,138 @@ function mailCard(){if(!isAdmin())return '';if(MAIL===null){loadMail();return ''
  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-action="mail-test">Enviar prueba</button><button class="btn primary" data-action="mail-save">Guardar</button></div></div>`}
 VIEWS.ajustes=()=>{const s=S.settings;return `<div class="head"><div><h1>Ajustes</h1><p>Los datos de tu restaurante, usados en los mensajes y en la página de reservaciones.</p></div></div>
  <div class="card"><div class="grid g2">
- ${[['name','Nombre del restaurante'],['phone','Teléfono'],['address','Dirección'],['week','Horario entre semana'],['friday','Viernes'],['saturday','Sábado'],['review','Link de reseña en Google'],['booking','Link para reservar']].map(([k,l])=>`<label class="field" for="set-${k}"><span>${l}</span><input type="text" id="set-${k}" data-set="${k}" value="${esc(s[k])}"></label>`).join('')}
- <label class="field" for="set-turn"><span>Duración de un turno (min)</span><input type="number" id="set-turn" data-set="turn" value="${s.turn||75}" min="30" step="5" inputmode="numeric"></label><div class="notice small" style="align-self:end">Los horarios de cada mesa se cambian en <a href="#plano">Plano</a> › Editar el plano › la mesa.</div>
+ ${[['name','Nombre del restaurante'],['phone','Teléfono'],['address','Dirección'],['review','Link de reseña en Google'],['booking','Link para reservar']].map(([k,l])=>`<label class="field" for="set-${k}"><span>${l}</span><input type="text" id="set-${k}" data-set="${k}" value="${esc(s[k])}"></label>`).join('')}
+ <div class="notice small" style="align-self:end">El horario del restaurante y los turnos de las mesas se cambian en <a href="#horarios">Horarios</a>.</div>
  </div><button class="btn primary" style="margin-top:16px" data-action="save-settings">Guardar</button></div>${mailCard()}${waCard()}`};
+
+/* ---------- Horarios: horario del restaurante + turnos de las mesas.
+   Una sola fuente (S.settings.hours / special / lastCall / tgen y t.slots) usada por la app, el sitio web y las reservaciones en línea. ---------- */
+const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const DIAS_C=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+// Horario publicado en Google Maps (ficha «Platinum Grill & More Kosher»), revisado el 02/12/2026
+const GOOGLE_HRS={0:[['14:00','22:30']],1:[['14:00','22:30']],2:[['14:00','22:30']],3:[['14:00','22:30']],4:[['14:00','22:30']],5:[['10:00','15:00']],6:[['20:00','23:00']]};
+// Hoja «horarios_mesas»: primer turno 17:00, cada mesa 10 min después de la anterior, rota cada 1 h 15, último turno 22:00
+const TGEN0={start:'17:00',gap:10,last:'22:00'};
+const cloneH=h=>JSON.parse(JSON.stringify(h));
+const HRS=()=>S.settings.hours||GOOGLE_HRS;
+const GHRS=()=>(S.settings.google&&S.settings.google.hours)||GOOGLE_HRS;
+const LASTCALL=()=>S.settings.lastCall==null?30:+S.settings.lastCall;
+const TURN=()=>+S.settings.turn||75;
+const wdOf=iso=>new Date(iso+'T12:00:00Z').getUTCDay();
+const specialOn=iso=>(S.settings.special||[]).find(x=>x.date===iso);
+function rangesOn(iso){const sp=specialOn(iso);if(sp)return sp.closed?[]:(sp.ranges||[]);return HRS()[wdOf(iso)]||[]}
+const inRanges=(rg,time)=>{const m=toMin(time);return (rg||[]).some(([a,b])=>a&&b&&m>=toMin(a)&&m<=toMin(b)-LASTCALL())};
+const openAt=(iso,time)=>inRanges(rangesOn(iso),time);
+const rgTxt=rg=>rg&&rg.length?rg.map(([a,b])=>a+'–'+b).join(' y '):'Cerrado';
+const sameRg=(a,b)=>JSON.stringify(a||[])===JSON.stringify(b||[]);
+const durTxt=m=>m%60?(m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min'):(m/60)+' h';
+const BOOKT=()=>ACT().filter(t=>!t.walkin);
+const ZN=t=>t.zone==='Terraza'?'Terraza':'Interior';
+function genOffsets(){const o={};for(const z of ['Interior','Terraza'])BOOKT().filter(t=>ZN(t)===z).sort(numSort).forEach((t,i)=>o[t.id]=i);return o}
+function genSlots(i,g){g=g||S.settings.tgen||TGEN0;const o=[],step=TURN();if(!g.start||!g.last)return o;for(let m=toMin(g.start)+i*(+g.gap||0);m<=toMin(g.last);m+=step)o.push(fmt(m));return o}
+function hIssues(){
+ const out=[],H=HRS(),G=GHRS(),d=TURN(),ack=S.settings.hAck||{},tabs=BOOKT();
+ const add=(lvl,key,msg,fix)=>{if(lvl!=='err'&&ack[key])return;out.push({lvl,key,msg,fix:fix||{}})};
+ for(let w=0;w<7;w++){const rg=H[w]||[];
+  rg.forEach(([a,b])=>{if(!a||!b||toMin(b)<=toMin(a))add('err','rg'+w,`${DIAS[w]}: la hora de cierre (${b||'?'}) tiene que ser después de la de apertura (${a||'?'}).`)});
+  for(let i=1;i<rg.length;i++)if(rg[i][0]&&rg[i-1][1]&&toMin(rg[i][0])<toMin(rg[i-1][1]))add('err','ov'+w,`${DIAS[w]}: los dos horarios se enciman.`)}
+ tabs.forEach(t=>{const s=SL(t).slice().sort();
+  if(!s.length){add('err','nos'+t.id,`Mesa ${t.label}: no tiene turnos, nadie puede reservarla.`,{a:'h-gen-one',id:t.id,l:'Crear sus turnos'});return}
+  for(let i=1;i<s.length;i++)if(toMin(s[i])-toMin(s[i-1])<d)add('err','ovl'+t.id+s[i],`Mesa ${t.label}: los turnos de las ${s[i-1]} y de las ${s[i]} se enciman (un turno dura ${durTxt(d)}).`,{a:'h-table',id:t.id,l:'Corregir'});
+  s.forEach(h=>{if(![0,1,2,3,4,5,6].some(w=>inRanges(H[w],h)))add('warn','never'+t.id+h,`Mesa ${t.label}: el turno de las ${h} nunca cae dentro del horario del restaurante, así que nunca se ofrece.`,{a:'h-table',id:t.id,l:'Ver la mesa',ack:1})})});
+ for(let w=0;w<7;w++){const rg=H[w]||[];if(!rg.length)continue;
+  const n=tabs.reduce((k,t)=>k+SL(t).filter(h=>inRanges(rg,h)).length,0);
+  if(!n)add('warn','noturn'+w+JSON.stringify(rg),`${DIAS[w]}: el restaurante abre (${rgTxt(rg)}) pero ninguna mesa tiene turno en ese horario, así que ese día no se puede reservar en línea.`,{ack:1})}
+ for(let w=0;w<7;w++)if(!sameRg(G[w],H[w]))add('warn','g'+w+JSON.stringify([H[w],G[w]]),`${DIAS[w]}: en Google dice «${rgTxt(G[w])}», aquí dice «${rgTxt(H[w])}».`,{google:w});
+ return out}
+function hBlocks(wd){
+ const H=HRS(),rg=H[wd]||[],d=TURN(),tabs=BOOKT();
+ const mins=[...rg.flatMap(([a,b])=>a&&b?[toMin(a),toMin(b)]:[]),...tabs.flatMap(t=>SL(t).map(h=>[toMin(h),toMin(h)+d])).flat()];
+ const st=Math.floor(Math.min(...mins,17*60)/60)*60,en=Math.ceil(Math.max(...mins,23*60)/60)*60,span=en-st;
+ const pc=m=>((m-st)/span*100).toFixed(2);
+ const ticks=[];for(let m=st;m<=en;m+=60)ticks.push(m);
+ const open=rg.filter(([a,b])=>a&&b).map(([a,b])=>`<i class="h-open" style="left:${pc(toMin(a))}%;width:${(toMin(b)-toMin(a))/span*100}%"></i>`).join('');
+ const grid=ticks.map(m=>`<i class="h-tick" style="left:${pc(m)}%"></i>`).join('');
+ const row=t=>`<div class="h-tr"><button class="h-tl" data-action="h-table" data-id="${t.id}" aria-label="Turnos de la mesa ${esc(t.label)}">${esc(t.label)}<small>${t.min}-${t.seats}p</small></button><div class="h-track">${grid}${open}${SL(t).slice().sort().map(h=>{const ok=inRanges(rg,h);return `<span class="h-b ${ok?'ok':'off'}" style="left:${pc(toMin(h))}%;width:${d/span*100}%" title="Mesa ${esc(t.label)} · ${h}–${fmt(toMin(h)+d)}${ok?'':' · fuera del horario este día'}">${h}</span>`}).join('')}</div></div>`;
+ const z=k=>{const ts=tabs.filter(t=>ZN(t)===k).sort(numSort);return ts.length?`<div class="h-zone">${k==='Terraza'?'Terraza':'Adentro'}</div>${ts.map(row).join('')}`:''};
+ return `<div class="h-tl-wrap"><div class="h-tr h-axis"><span></span><div class="h-track">${ticks.map((m,i)=>i%2&&ticks.length>9?'':`<em style="left:${pc(m)}%">${m/60}h</em>`).join('')}</div></div>${z('Interior')}${z('Terraza')}</div>`}
+VIEWS.horarios=()=>{
+ const H=HRS(),G=GHRS(),iss=hIssues(),ed=isAdmin(),g=S.settings.tgen||TGEN0,d=TURN(),lc=LASTCALL(),dis=ed?'':'disabled';
+ const today=isoToday();S.settings.special=(S.settings.special||[]).filter(x=>x.date>=today);
+ const wd=U.hDay==null?wdOf(today):U.hDay,tabs=BOOKT(),off=genOffsets();
+ const nOk=tabs.reduce((k,t)=>k+SL(t).filter(h=>inRanges(H[wd],h)).length,0);
+ const issHtml=iss.length?iss.map(x=>`<div class="hs ${x.lvl}"><b class="hs-i" aria-hidden="true">${x.lvl==='err'?'!':'i'}</b><div class="hs-m">${esc(x.msg)}</div>${ed?`<div class="row hs-a">${x.fix.a?`<button class="btn sm" data-action="${x.fix.a}" data-id="${x.fix.id}">${x.fix.l}</button>`:''}${x.fix.google!=null?`<button class="btn sm" data-action="h-use-g" data-w="${x.fix.google}">Usar el de Google</button><button class="btn sm" data-action="h-g-done" data-w="${x.fix.google}">Ya lo cambié en Google</button>`:''}${x.fix.ack?`<button class="btn sm ghost" data-action="h-ack" data-k="${esc(x.key)}">Es normal, ocultar</button>`:''}</div>`:''}</div>`).join(''):`<div class="hs ok"><b class="hs-i" aria-hidden="true">✓</b><div class="hs-m">Todo está en orden: el horario es igual al de Google, cada mesa tiene sus turnos y el sitio solo ofrece turnos dentro del horario.</div></div>`;
+ const nErr=iss.filter(x=>x.lvl==='err').length;
+ const dayRow=w=>{const rg=H[w]||[],gs=sameRg(G[w],rg);return `<div class="h-day ${rg.length?'':'closed'}"><div class="h-dn"><b>${DIAS[w]}</b><label class="h-sw"><input type="checkbox" data-h="open" data-w="${w}" ${rg.length?'checked':''} ${dis}><span>${rg.length?'Abierto':'Cerrado'}</span></label></div>
+  <div class="h-rgs">${rg.map(([a,b],r)=>`<span class="h-rg"><input type="time" step="300" data-h="rg" data-w="${w}" data-r="${r}" data-k="0" value="${a}" aria-label="${DIAS[w]}: abre a las" ${dis}><span>a</span><input type="time" step="300" data-h="rg" data-w="${w}" data-r="${r}" data-k="1" value="${b}" aria-label="${DIAS[w]}: cierra a las" ${dis}>${ed&&rg.length>1?`<button class="xbtn sm" data-action="h-rmrg" data-w="${w}" data-r="${r}" aria-label="Quitar este horario">×</button>`:''}</span>`).join('')}${ed&&rg.length&&rg.length<3?`<button class="btn sm ghost" data-action="h-addrg" data-w="${w}">+ otro horario</button>`:''}</div>
+  <div class="h-g ${gs?'same':'diff'}" title="Horario en Google">${gs?'✓ igual que Google':'Google: '+esc(rgTxt(G[w]))}</div></div>`};
+ const sp=S.settings.special||[];
+ return `<div class="head"><div><h1>Horarios</h1><p>Un solo lugar: lo que cambies aquí se aplica al momento en la app, en el sitio web y en las reservaciones en línea.</p></div></div>
+ <div class="card stack"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${iss.length?(nErr?`${nErr} ${plural(nErr,'cosa por corregir','cosas por corregir')}`:'Revisar')+(iss.length>nErr?` · ${iss.length-nErr} ${plural(iss.length-nErr,'aviso','avisos')}`:''):'Estado'}</h2>${ed&&Object.keys(S.settings.hAck||{}).length?`<button class="btn sm ghost" data-action="h-unack">Mostrar avisos ocultos</button>`:''}</div>${issHtml}</div>
+ <details class="card h-how"><summary><b>¿Cómo funciona?</b></summary><ol>
+  <li><b>Horario del restaurante</b>: cuándo está abierto. El sitio web lo muestra tal cual y tiene que ser igual al de Google.</li>
+  <li><b>Turnos de las mesas</b>: las horas a las que cada mesa recibe un grupo. Un turno dura ${durTxt(d)}.</li>
+  <li>Un turno solo se puede reservar si cae dentro del horario de ese día, a más tardar ${lc} min antes de cerrar.</li>
+  <li><b>Días especiales</b>: feriados o cierres. Ganan sobre el horario normal.</li></ol></details>
+ <div class="card stack"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Horario del restaurante</h2>${ed&&[0,1,2,3,4,5,6].some(w=>!sameRg(G[w],H[w]))?`<button class="btn sm" data-action="h-use-g-all">Copiar todo el horario de Google</button>`:''}</div>
+  <div class="h-days">${[0,1,2,3,4,5,6].map(dayRow).join('')}</div>
+  <label class="field h-lc" for="hLc"><span>Última reservación</span><select id="hLc" data-h="lastcall" ${dis}>${[0,15,30,45,60,75,90].map(v=>`<option value="${v}" ${v===lc?'selected':''}>${v?v+' min antes de cerrar':'hasta la hora de cierre'}</option>`).join('')}</select></label>
+  <p class="small muted" style="margin:0">Google no se actualiza solo: si cambias algo aquí, cámbialo también en <a href="https://business.google.com/" target="_blank" rel="noopener">Google Business</a> y toca «Ya lo cambié en Google».</p></div>
+ <div class="card stack"><h2 style="margin:0">Días especiales</h2><p class="small muted" style="margin:0">Feriados, cierres o un horario distinto un día. Ese día gana sobre el horario normal.</p>
+  ${sp.length?`<div class="h-sps">${sp.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<div class="h-sp"><b>${esc(new Date(x.date+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}))}</b><span>${x.closed?'Cerrado':esc(rgTxt(x.ranges))}</span><span class="muted">${esc(x.note||'')}</span>${ed?`<button class="btn sm ghost" data-action="h-sp-rm" data-d="${x.date}">Quitar</button>`:''}</div>`).join('')}</div>`:'<p class="small" style="margin:0">Ninguno por ahora.</p>'}
+  ${ed?`<div class="h-spf"><label class="field" for="spD"><span>Día</span><input type="date" id="spD" min="${today}"></label><label class="field" for="spK"><span>Ese día</span><select id="spK"><option value="c">Cerrado</option><option value="h">Horario especial</option></select></label><label class="field" for="spA"><span>Abre</span><input type="time" id="spA" step="300" value="14:00"></label><label class="field" for="spB"><span>Cierra</span><input type="time" id="spB" step="300" value="22:30"></label><label class="field" for="spN"><span>Nota</span><input type="text" id="spN" placeholder="Ej. Yom Kipur"></label><button class="btn" data-action="h-sp-add">Agregar</button></div>`:''}</div>
+ <div class="card stack"><h2 style="margin:0">Turnos de las mesas</h2>
+  <div class="seg h-days-seg" role="group" aria-label="Día">${[0,1,2,3,4,5,6].map(w=>`<button data-action="h-day" data-w="${w}" aria-pressed="${w===wd}">${DIAS_C[w]}</button>`).join('')}</div>
+  <p class="small" style="margin:0"><b>${DIAS[wd]}</b> · ${(H[wd]||[]).length?`abierto ${esc(rgTxt(H[wd]))} · <b>${nOk}</b> ${plural(nOk,'turno reservable','turnos reservables')}`:'cerrado: no se puede reservar'}. Toca una mesa para cambiar sus turnos.</p>
+  ${hBlocks(wd)}
+  <div class="h-leg small"><span><i class="h-b ok"></i>se puede reservar</span><span><i class="h-b off"></i>fuera del horario este día</span><span><i class="h-open-l"></i>restaurante abierto</span></div></div>
+ ${ed?`<div class="card stack"><h2 style="margin:0">Crear los turnos de todas las mesas</h2><p class="small muted" style="margin:0">Como en la hoja de horarios: cada mesa empieza unos minutos después de la anterior (adentro 1 → 6, terraza 23 → 29) y rota cada turno.</p>
+  <div class="h-gen"><label class="field" for="gS"><span>Primer turno</span><input type="time" id="gS" step="300" data-h="gen" data-k="start" value="${g.start}"></label>
+  <label class="field" for="gG"><span>Cada mesa empieza … min después</span><input type="number" id="gG" min="0" max="60" step="5" data-h="gen" data-k="gap" value="${g.gap}" inputmode="numeric"></label>
+  <label class="field" for="gD"><span>Un turno dura (min)</span><input type="number" id="gD" min="30" max="240" step="5" data-h="turn" value="${d}" inputmode="numeric"></label>
+  <label class="field" for="gL"><span>Último turno a más tardar</span><input type="time" id="gL" step="300" data-h="gen" data-k="last" value="${g.last}"></label></div>
+  <div class="h-prev small">${tabs.slice().sort((a,b)=>ZN(a).localeCompare(ZN(b))||numSort(a,b)).map(t=>{const s=genSlots(off[t.id]),same=sameRg(s,SL(t).slice().sort());return `<div><b>Mesa ${esc(t.label)}</b> ${s.join(' · ')||'—'} ${same?'<span class="muted">(igual)</span>':'<span class="pill p-warn">cambia</span>'}</div>`}).join('')}</div>
+  <div class="row" style="justify-content:flex-end"><button class="btn primary" data-action="h-gen-all">Aplicar a las ${tabs.length} mesas</button></div></div>`:''}`};
+function tableHModal(id){
+ const t=TB(id);if(!t)return;const H=HRS(),s=SL(t).slice().sort(),d=TURN(),ed=isAdmin();
+ const days=h=>[0,1,2,3,4,5,6].filter(w=>inRanges(H[w],h)).map(w=>DIAS_C[w]);
+ openModal(`<div class="row"><h2>Mesa ${esc(t.label)} · turnos</h2>${X}</div>
+ <p class="small muted">${t.zone==='Terraza'?'Terraza':'Adentro'} · ${t.min}-${t.seats} personas · cada turno dura ${durTxt(d)}.</p>
+ <div class="h-chips">${s.length?s.map(h=>{const ds=days(h);return `<span class="h-chip ${ds.length?'':'off'}"><b>${h}</b><small>${ds.length===7?'todos los días':ds.length?ds.join(' '):'nunca dentro del horario'}</small>${ed?`<button class="xbtn sm" data-action="h-rm-slot" data-id="${t.id}" data-t="${h}" aria-label="Quitar el turno de las ${h}">×</button>`:''}</span>`}).join(''):'<p>Sin turnos: nadie puede reservar esta mesa.</p>'}</div>
+ ${ed?`<div class="row" style="margin-top:12px"><label class="field" for="hsNew" style="flex:1"><span>Agregar un turno</span><input type="time" id="hsNew" step="300"></label><button class="btn" data-action="h-add-slot" data-id="${t.id}" style="align-self:flex-end">Agregar</button></div>
+ <div class="row" style="justify-content:space-between;margin-top:16px"><button class="btn ghost" data-action="h-gen-one" data-id="${t.id}">Rehacer con el generador</button><button class="btn primary" data-action="close">Listo</button></div>`:'<p class="small muted">Solo un administrador puede cambiar los turnos.</p>'}`)}
+function hSave(msg){save();render();toast(msg||'Guardado')}
+function hMut(fn){if(!S.settings.hours)S.settings.hours=cloneH(GOOGLE_HRS);fn(S.settings.hours);hSave()}
+function hClick(a,b){
+ const w=+b.dataset.w,id=b.dataset.id;
+ switch(a){
+  case 'h-day':U.hDay=w;render();return true;
+  case 'h-addrg':hMut(H=>{const r=H[w];const last=r[r.length-1];const st=last?Math.min(toMin(last[1])+60,23*60):18*60;r.push([fmt(st),fmt(Math.min(st+180,23*60+55))])});return true;
+  case 'h-rmrg':hMut(H=>H[w].splice(+b.dataset.r,1));return true;
+  case 'h-use-g':hMut(H=>{H[w]=cloneH(GHRS()[w]||[])});return true;
+  case 'h-use-g-all':S.settings.hours=cloneH(GHRS());hSave('Horario de Google copiado');return true;
+  case 'h-g-done':{const G=cloneH(GHRS());G[w]=cloneH(HRS()[w]||[]);S.settings.google={hours:G,checked:isoToday()};hSave('Anotado: Google ya tiene el horario del '+DIAS[w].toLowerCase());return true}
+  case 'h-ack':(S.settings.hAck=S.settings.hAck||{})[b.dataset.k]=1;hSave('Aviso ocultado');return true;
+  case 'h-unack':S.settings.hAck={};hSave('Avisos visibles otra vez');return true;
+  case 'h-sp-rm':S.settings.special=(S.settings.special||[]).filter(x=>x.date!==b.dataset.d);hSave('Día especial quitado');return true;
+  case 'h-sp-add':{const dt=$('#spD').value,k=$('#spK').value,A=$('#spA').value,B2=$('#spB').value,n=$('#spN').value.trim();
+   if(!dt){toast('Elige el día');return true}if(k==='h'&&(!A||!B2||toMin(B2)<=toMin(A))){toast('La hora de cierre tiene que ser después de la de apertura');return true}
+   S.settings.special=(S.settings.special||[]).filter(x=>x.date!==dt);S.settings.special.push({date:dt,closed:k==='c',ranges:k==='c'?[]:[[A,B2]],note:n});hSave('Día especial agregado');return true}
+  case 'h-gen-all':{if(!b.dataset.ok){b.dataset.ok='1';b.textContent='¿Seguro? Toca otra vez';return true}const off=genOffsets();BOOKT().forEach(t=>t.slots=genSlots(off[t.id]));hSave('Turnos creados para todas las mesas');return true}
+  case 'h-gen-one':{const t=TB(id);t.slots=genSlots(genOffsets()[id]||0);hSave(`Turnos de la mesa ${t.label} creados`);if($('#overlay').innerHTML)tableHModal(id);return true}
+  case 'h-table':tableHModal(id);return true;
+  case 'h-rm-slot':{const t=TB(id);t.slots=SL(t).filter(h=>h!==b.dataset.t);hSave(`Turno de las ${b.dataset.t} quitado`);tableHModal(id);return true}
+  case 'h-add-slot':{const t=TB(id),v=$('#hsNew').value;if(!v){toast('Elige una hora');return true}if(SL(t).includes(v)){toast('Ese turno ya existe');return true}t.slots=[...SL(t),v].sort();hSave(`Turno de las ${v} agregado`);tableHModal(id);return true}
+ }
+ return false}
+function hChange(el){
+ const k=el.dataset.h;if(!k)return false;const w=+el.dataset.w;
+ if(k==='open'){hMut(H=>{H[w]=el.checked?cloneH(GHRS()[w]&&GHRS()[w].length?GHRS()[w]:[['14:00','22:30']]):[]});return true}
+ if(k==='rg'){if(!el.value)return true;hMut(H=>{H[w][+el.dataset.r][+el.dataset.k]=el.value});return true}
+ if(k==='lastcall'){S.settings.lastCall=+el.value;hSave();return true}
+ if(k==='gen'){S.settings.tgen={...(S.settings.tgen||TGEN0),[el.dataset.k]:el.dataset.k==='gap'?Math.max(0,+el.value||0):el.value};hSave('Vista previa actualizada: toca «Aplicar» para usarla');return true}
+ if(k==='turn'){S.settings.turn=Math.max(30,Math.min(240,+el.value||75));hSave();return true}
+ return false}
 
 /* ---------- Overlays ---------- */
 function openModal(html,wide){$('#overlay').innerHTML=`<div class="scrim" data-scrim><div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true">${html}</div></div>`}
@@ -1206,16 +1387,16 @@ function resaModal(tableId,time){
  $('#nrC').addEventListener('change',e=>{$('#nrNew').hidden=!!e.target.value});
  const st={time:time||'',table:tableId||'auto'};
  const refresh=()=>{
-  const day=isoToDay($('#nrD').value||isoToday()),k=Math.max(1,+$('#nrK').value||1);
+  const iso=$('#nrD').value||isoToday(),day=isoToDay(iso),k=Math.max(1,+$('#nrK').value||1);
   {const ft=st.table&&st.table!=='auto'&&TB(st.table);if(ft&&(ft.seats<k||ft.min>k))st.table='auto'}
-  const opts=allSlots().map(h=>{const fr=freeTables(day,h,k);const past=day===0&&toMin(h)+15<U.now;const ok=!past&&(st.table&&st.table!=='auto'?fr.some(t=>t.id===st.table):fr.length>0);return{h,n:fr.length,ok,past}});
+  const opts=allSlots().map(h=>{const fr=freeTables(day,h,k);const past=day===0&&toMin(h)+15<U.now,shut=!openAt(iso,h);const ok=!past&&!shut&&(st.table&&st.table!=='auto'?fr.some(t=>t.id===st.table):fr.length>0);return{h,n:fr.length,ok,past,shut}});
   if(!opts.some(o=>o.h===st.time&&o.ok))st.time=(opts.find(o=>o.ok)||{}).h||'';
-  $('#nrT').innerHTML=opts.length?opts.map(o=>`<option value="${o.h}" ${o.h===st.time?'selected':''} ${o.ok?'':'disabled'}>${o.h} · ${o.past?'ya pasó':o.n?o.n+' '+plural(o.n,'mesa libre','mesas libres'):'completo'}</option>`).join(''):'<option value="">Sin turnos</option>';
+  $('#nrT').innerHTML=opts.length?opts.map(o=>`<option value="${o.h}" ${o.h===st.time?'selected':''} ${o.ok?'':'disabled'}>${o.h} · ${o.past?'ya pasó':o.shut?'fuera del horario':o.n?o.n+' '+plural(o.n,'mesa libre','mesas libres'):'completo'}</option>`).join(''):'<option value="">Sin turnos</option>';
   const fr=st.time?freeTables(day,st.time,k):[];
   if(st.table!=='auto'&&st.table!==''&&!fr.some(t=>t.id===st.table))st.table='auto';
   $('#nrTb').innerHTML=`<option value="auto" ${st.table==='auto'?'selected':''}>La mejor libre (automático)</option><option value="" ${st.table===''?'selected':''}>Elegir después</option>`+fr.map(t=>`<option value="${t.id}" ${t.id===st.table?'selected':''}>Mesa ${esc(t.label)} · ${t.zone==='Terraza'?'afuera':'adentro'} · ${t.min}-${t.seats}p</option>`).join('');
   const best=st.table==='auto'?fr[0]:TB(st.table);
-  $('#nrInfo').textContent=!st.time?'No hay mesa libre para '+k+' '+plural(k,'persona','personas')+' este día.':best&&st.table!==''?`Mesa ${best.label} de ${st.time} a ${fmt(toMin(st.time)+dur({}))}.`:'';
+  $('#nrInfo').textContent=!st.time&&!rangesOn(iso).length?'El restaurante está cerrado ese día (ver Horarios).':!st.time?'No hay mesa libre para '+k+' '+plural(k,'persona','personas')+' este día.':best&&st.table!==''?`Mesa ${best.label} de ${st.time} a ${fmt(toMin(st.time)+dur({}))}.`:'';
  };
  $('#nrD').addEventListener('change',refresh);$('#nrK').addEventListener('input',refresh);
  $('#nrT').addEventListener('change',e=>{st.time=e.target.value;refresh()});
@@ -1378,6 +1559,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-action]');if(!b)return;
  const a=b.dataset.action,id=b.dataset.id;
  if(b.tagName==='SELECT'||b.tagName==='INPUT')return;
+ if(a.startsWith('h-')&&hClick(a,b))return;
  if(b.tagName==='A')e.preventDefault();
  const r=id&&S.reservations.find(x=>x.id===id);
  switch(a){
@@ -1493,6 +1675,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
  const el=e.target,a=el.dataset.action,id=el.dataset.id;
+ if(hChange(el))return;
  if(a==='rdate'&&el.value){U.resDay=isoToDay(el.value);render();return}
  if(a==='set-status'){const r=S.reservations.find(x=>x.id===id);r.status=el.value;save();toast(`Estado: ${el.value}`);render()}
  if(a==='set-table'){const r=S.reservations.find(x=>x.id===id);if(!el.value){r.tableId=null;save()}else assign(r,el.value);render()}
