@@ -33,9 +33,9 @@ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, account TEXT NOT NUL
 `);
 
 const COLS = new Set(['contacts', 'tables', 'reservations', 'automations', 'log', 'callQueue', 'meta']);
-const ROLES = ['Admin', 'Equipo'];
-db.exec("UPDATE accounts SET role='Admin' WHERE role IN ('Propietario','Gerente'); UPDATE accounts SET role='Equipo' WHERE role NOT IN ('Admin','Equipo');");
-const ADMIN = new Set(['Admin', 'Propietario', 'Gerente']);
+const ROLES = ['Administrador', 'Equipo'];
+db.exec("UPDATE accounts SET role='Administrador' WHERE role IN ('Admin','Propietario','Gerente'); UPDATE accounts SET role='Equipo' WHERE role NOT IN ('Administrador','Equipo');");
+const ADMIN = new Set(['Administrador', 'Admin', 'Propietario', 'Gerente']);
 
 /* ---------- helpers ---------- */
 let clock = 0;
@@ -204,7 +204,7 @@ async function handle(req, res) {
     if (SETUP_TOKEN && noAccounts && b.token === SETUP_TOKEN) {
       const email = String(b.email || '').trim().toLowerCase(), name = String(b.name || '').trim();
       if (!/^[^@\s]+@[^@\s]+$/.test(email) || !name) return send(res, 400, { error: 'invalid' });
-      const id = uid(); db.prepare('INSERT INTO accounts(id,email,name,role,pass,created) VALUES(?,?,?,?,?,?)').run(id, email, name, 'Admin', hashPass(pw), Date.now());
+      const id = uid(); db.prepare('INSERT INTO accounts(id,email,name,role,pass,created) VALUES(?,?,?,?,?,?)').run(id, email, name, 'Administrador', hashPass(pw), Date.now());
       return send(res, 200, { ok: true }, { 'set-cookie': startSession(res, id) });
     }
     const a = db.prepare('SELECT id,invite_exp FROM accounts WHERE invite=?').get(String(b.token || ''));

@@ -581,7 +581,7 @@ function showLogin(){
   catch(er){$('#lgErr').hidden=false;$('#lgErr').textContent=er.status===429?'Demasiados intentos. Espera un momento.':'Correo o contraseña incorrectos.';btn.disabled=false}});
 }
 async function loadAccounts(){try{ACCOUNTS=await api('/api/accounts')}catch(e){ACCOUNTS=[]}if(route()==='equipo')softRender()}
-const isAdmin=()=>ME&&['Admin','Propietario','Gerente'].includes(ME.role);
+const isAdmin=()=>ME&&['Administrador','Admin','Propietario','Gerente'].includes(ME.role);
 function sideFoot(){$('#sideFoot').innerHTML=ME?`Sesión: <b style="color:var(--side-hi)">${esc(ME.name)}</b> · ${esc(ME.role)}<br><button type="button" data-action="logout">Cerrar sesión</button>`:''}
 async function boot(){
  $('#page').innerHTML='<div class="boot">Cargando…</div>';
@@ -1005,7 +1005,7 @@ function dishModal(ci,ii){
  $('#dImg').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const z=420,c=document.createElement('canvas');c.width=c.height=z;const k=Math.max(z/im.width,z/im.height),w=im.width*k,h=im.height*k;c.getContext('2d').drawImage(im,(z-w)/2,(z-h)/2,w,h);DISH_IMG=c.toDataURL('image/jpeg',.75);$('#dImgBox').innerHTML=dishImgHtml();$('#dImgL').textContent='Cambiar la foto'};im.src=fr.result};fr.readAsDataURL(f)});
 }
 const dishImgHtml=()=>DISH_IMG?`<img src="${DISH_IMG}" alt="" style="width:84px;height:84px;border-radius:10px;object-fit:cover;display:block">`:`<div style="width:84px;height:84px;border-radius:10px;background:var(--surface-2);border:1px dashed var(--line)"></div>`;
-const ROLES=['Admin','Equipo'];
+const ROLES=['Administrador','Equipo'];
 const PERMS=[['Ver el plano y las reservaciones',[1,1]],['Crear y modificar reservaciones',[1,1]],['Ver y modificar contactos',[1,1]],['Editar los recordatorios, el sitio web y los ajustes',[1,0]],['Gestionar el equipo',[1,0]]];
 const ago=t=>{if(!t)return '—';const m=Math.round((Date.now()-t)/6e4);if(m<2)return 'Ahora';if(m<60)return `Hace ${m} min`;const h=Math.round(m/60);if(h<24)return `Hace ${h} h`;return `Hace ${Math.round(h/24)} d`};
 VIEWS.equipo=()=>`<div class="head"><div><h1>Equipo</h1><p>Cada persona tiene su propio acceso. El rol define lo que puede hacer.</p></div>${isAdmin()?`<button class="btn primary" data-action="invite">${I.plus} Invitar a alguien</button>`:''}</div>
