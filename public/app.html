@@ -153,8 +153,6 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .floors.portrait{grid-template-columns:1fr;gap:0}
 .floor{position:relative;width:100%;border:2px solid var(--wall);border-radius:8px;background-color:var(--floor);background-image:linear-gradient(var(--floor-grid) 1px,transparent 1px),linear-gradient(90deg,var(--floor-grid) 1px,transparent 1px);background-size:24px 24px;user-select:none;touch-action:none}
 .floor.terrace{background-color:var(--terrace);border-style:dashed}
-.floors:not(.portrait) .floor:first-child{border-top-right-radius:0;border-bottom-right-radius:0}
-.floors:not(.portrait) .floor.terrace{border-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
 .floors.portrait .floor:first-child{border-bottom-left-radius:0;border-bottom-right-radius:0}
 .floors.portrait .floor.terrace{border-top:0;border-top-left-radius:0;border-top-right-radius:0}
 .floor>.zl{position:absolute;display:grid;place-items:center;white-space:nowrap;z-index:1;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);pointer-events:none}
@@ -476,30 +474,30 @@ const GHL_TABLES=[{"id":"GGDGZXT2XvgBITmmJR9A","label":"1","ghl":"Table 1 - Insi
 const SETTINGS0={name:'Platinum Kosher',address:'Calle 28 Nte. con Calle Cozumel, Aldea Thai, Gonzalo Guerrero, Playa del Carmen, Q.R. 77712',phone:'',turn:75,week:'Domingo a jueves 14:00–23:15',friday:'Viernes 11:00–16:00 (menú de Shabat)',saturday:'Sábado cerrado',review:'g.page/r/platinum-kosher',booking:'platinum-kosher.com/reservar'};
 /* Turnos: cada mesa empieza 10 min después de la anterior y rota cada 1 h 15, hasta las 22:00 (hoja de horarios del restaurante) */
 const SLOTS=i=>{const o=[];for(let m=17*60+i*10;m<=22*60;m+=75)o.push(fmt(m));return o};
-/* Plano: cada zona tiene su propio espacio (x,y = centro de la mesa). Adentro 1000×440, afuera 480×680 (la terraza es más larga que ancha).
+/* Plano: cada zona tiene su propio espacio (x,y = centro de la mesa). Adentro 1000×440, afuera 480×760 (la terraza es más larga que ancha).
    Adentro: cocina a la izquierda, mesas 1-5 contra la pared, sillón abajo, puerta a la terraza a la derecha.
    Afuera: la puerta queda a la izquierda, frente a la de adentro. En el celular en vertical todo gira 90° (como los dibujos). */
 const LAYOUT={
- '1':{zone:'Interior',min:1,seats:6,x:150,y:60,shape:'rect',size:[110,58],bench:false,i:0},
- '2':{zone:'Interior',min:1,seats:6,x:290,y:60,shape:'rect',size:[110,58],bench:false,i:1},
- '3':{zone:'Interior',min:1,seats:6,x:430,y:60,shape:'rect',size:[110,58],bench:false,i:2},
- '4':{zone:'Interior',min:1,seats:6,x:570,y:60,shape:'rect',size:[110,58],bench:false,i:3},
- '5':{zone:'Interior',min:1,seats:6,x:710,y:60,shape:'rect',size:[110,58],bench:false,i:4},
+ '1':{zone:'Interior',min:1,seats:6,x:135,y:62,shape:'rect',size:[72,88],bench:false,i:0},
+ '2':{zone:'Interior',min:1,seats:6,x:250,y:62,shape:'rect',size:[72,88],bench:false,i:1},
+ '3':{zone:'Interior',min:1,seats:6,x:365,y:62,shape:'rect',size:[72,88],bench:false,i:2},
+ '4':{zone:'Interior',min:1,seats:6,x:480,y:62,shape:'rect',size:[72,88],bench:false,i:3},
+ '5':{zone:'Interior',min:1,seats:6,x:595,y:62,shape:'rect',size:[72,88],bench:false,i:4},
  '6':{zone:'Interior',min:1,seats:6,x:315,y:350,shape:'rect',size:[160,58],bench:true,i:5},
- '23':{zone:'Terraza',min:1,seats:6,x:375,y:265,shape:'rect',size:[140,62],bench:false,i:0},
- '24':{zone:'Terraza',min:5,seats:8,x:375,y:375,shape:'rect',size:[140,62],bench:false,i:1},
- '25':{zone:'Terraza',min:5,seats:8,x:375,y:485,shape:'rect',size:[140,62],bench:false,i:2},
- '26':{zone:'Terraza',min:5,seats:8,x:375,y:595,shape:'rect',size:[140,62],bench:false,i:3},
- '27':{zone:'Terraza',min:7,seats:10,x:145,y:540,shape:'rect',size:[220,84],bench:false,i:4},
- '28':{zone:'Terraza',min:7,seats:10,x:145,y:150,shape:'rect',size:[220,84],bench:false,i:5},
- '29':{zone:'Terraza',min:7,seats:10,x:375,y:105,shape:'rect',size:[120,170],bench:false,i:6}};
+ '23':{zone:'Terraza',min:1,seats:6,x:395,y:440,shape:'rect',size:[110,50],bench:false,i:0},
+ '24':{zone:'Terraza',min:5,seats:8,x:395,y:526,shape:'rect',size:[110,50],bench:false,i:1},
+ '25':{zone:'Terraza',min:5,seats:8,x:395,y:612,shape:'rect',size:[110,50],bench:false,i:2},
+ '26':{zone:'Terraza',min:5,seats:8,x:395,y:698,shape:'rect',size:[110,50],bench:false,i:3},
+ '27':{zone:'Terraza',min:7,seats:10,x:150,y:522,shape:'rect',size:[210,64],bench:false,i:4},
+ '28':{zone:'Terraza',min:7,seats:10,x:150,y:245,shape:'rect',size:[210,64],bench:false,i:5},
+ '29':{zone:'Terraza',min:7,seats:10,x:395,y:150,shape:'rect',size:[76,200],bench:false,i:6}};
 const SILLON=()=>[0,1,2,3].map(i=>({id:'sillon'+(i+1),label:'S'+(i+1),ghl:'Mesa sin número junto al sillón (solo clientes sin reservación)',cals:[],online:false,walkin:true,active:true,dirty:false,min:1,seats:4,zone:'Interior',x:480+i*118,y:350,shape:'rect',size:[104,58],bench:true,slots:[]}));
 const ZONES={
  Interior:{W:1000,H:440,label:'Adentro',lb:[890,396,100,34],fx:[
   {x:14,y:14,w:70,h:76,t:'Lavabo'},{x:14,y:100,w:70,h:196,t:'Cocina'},{x:14,y:306,w:196,h:120,t:'Escalera'},
   {x:250,y:170,w:560,h:50,t:'Pasillo',plain:1},{x:232,y:398,w:650,h:28,t:'Sillón',bench:1},
   {x:986,y:160,w:14,h:120,door:1},{x:880,y:195,w:96,h:50,t:'Puerta →',lbl:1}]},
- Terraza:{W:480,H:680,label:'Terraza',lb:[20,620,180,40],lbP:[10,320,190,40],terrace:1,fx:[]}};
+ Terraza:{W:480,H:760,label:'Terraza',lb:[20,700,180,40],lbP:[10,365,190,40],terrace:1,fx:[]}};
 const zKey=t=>t.zone==='Terraza'?'Terraza':'Interior';
 const isPortrait=()=>matchMedia('(max-width:700px)').matches;
 const INACTIVE=['cancelada','no-show'];
@@ -651,8 +649,8 @@ async function boot(){
  if(!S.tables.some(t=>t.id==='sillon1')&&!(S.settings&&S.settings.sillonAdded)){S.tables.push(...SILLON());if(S.settings)S.settings.sillonAdded=true}
  if(!S.automations.length)S.automations=d0.automations;
  if(!S.settings)S.settings=d0.settings;
- if(!S.settings.planV5){const sl=SILLON();S.tables.forEach(t=>{const L=LAYOUT[t.label],X=sl.find(x=>x.id===t.id),Z=ZONES[zKey(t)];
-  if(X)Object.assign(t,{x:X.x,y:X.y,size:X.size,zone:'Interior'});else if(L&&t.active)Object.assign(t,{x:L.x,y:L.y,size:L.size,zone:L.zone,bench:L.bench});else{t.x=Z.W/2;t.y=Z.H/2}});S.settings.planV5=true}
+ if(!S.settings.planV7){const sl=SILLON();S.tables.forEach(t=>{const L=LAYOUT[t.label],X=sl.find(x=>x.id===t.id),Z=ZONES[zKey(t)];
+  if(X)Object.assign(t,{x:X.x,y:X.y,size:X.size,zone:'Interior'});else if(L&&t.active)Object.assign(t,{x:L.x,y:L.y,size:L.size,zone:L.zone,bench:L.bench});else{t.x=Z.W/2;t.y=Z.H/2}});S.settings.planV7=true}
  if(S.waConn==null)S.waConn=false;
  if(!S.siteOv)S.siteOv=null;
  if(!S.waitlist)S.waitlist=[];
@@ -815,7 +813,7 @@ function floorHtml(tabs,st){
    const pos=P?`left:${(H-t.y)/H*100}%;top:${t.x/W*100}%;width:${h/H*100}%;height:${w/W*100}%`:`left:${t.x/W*100}%;top:${t.y/H*100}%;width:${w/W*100}%;height:${h/H*100}%`;
    return `<div class="tbl ${t.shape}${!P&&w/h>=2.2?' wide':''} s-${s.s} ${U.selTable===t.id?'sel':''} ${fit?'':'nofit'}" data-table="${t.id}" role="button" tabindex="0" aria-label="Mesa ${esc(t.label)}, ${t.min} a ${t.seats} personas, ${esc(s.label)}" title="${esc(t.ghl)}" style="${pos}">${chairs(t,P)}<div class="top"><span class="nm">${esc(t.label.split(' · ')[0])}</span><span class="info">${s.s==='free'||U.edit?t.min+'-'+t.seats+' p.':esc(s.label)}</span></div></div>`}).join('');
   return `<div class="floor ${Z.terrace?'terrace':''}" data-zone="${k}" style="aspect-ratio:${P?H+'/'+W:W+'/'+H}"><span class="zl" style="${box(...(P&&Z.lbP||Z.lb))}">${Z.label}</span>${fx}${tbls}</div>`};
- const fr=k=>ZONES[k].W/ZONES[k].H;
+ const fr=k=>ZONES[k].W/ZONES[k].H*(k==='Terraza'?1.5:1); /* la terraza se dibuja a mayor escala para que sus mesas se lean bien; las dos puertas quedan alineadas al centro */
  return `<div class="plan-scroll"><div class="floors ${P?'portrait':''}" id="floor" style="${P?'':`grid-template-columns:${fr('Interior').toFixed(3)}fr ${fr('Terraza').toFixed(3)}fr`}">${panel('Interior')}${panel('Terraza')}</div>${U.edit?'':waitBar()}</div>`;
 }
 function timelineHtml(){
