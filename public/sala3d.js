@@ -34,7 +34,7 @@ function pinHTML(t,st){const r=st.r,c=COL[st.s]||COL.free;let x='';
  return{html:`<div class="c" style="--c:${c}"><span class="n">${esc(t.label)}${kd?'<i class="dk"></i>':''}${bb?'<i class="db"></i>':''}</span>${x?`<span class="x">${x}</span>`:''}</div>`,s:st.s}}
 let SEL=null;
 function updatePinsContent(){
- if(pinEls.WAIT){const n=WAIT.length,h=`<div class="c" style="--c:var(--warn)"><span class="n">${n}</span><span class="x">${n?'en espera':'sin espera'}</span></div>`,P=pinEls.WAIT;if(P.key!==h){P.e.innerHTML=h;P.key=h}}
+ if(pinEls.WAIT){const n=WAIT.length,h=`<div class="c wl${n?'':' wl0'}"><span class="n">${n}</span><span class="x">${n?'en espera':'sin espera'}</span></div>`,P=pinEls.WAIT;if(P.key!==h){P.e.innerHTML=h;P.key=h}}
  TABLES.forEach(t=>{const st=STATE[t.id]||{s:'free'},p=pinHTML(t,st),P=pinEls[t.id];if(!P)return;if(p.html!==P.key){P.e.innerHTML=p.html;P.key=p.html;P.fw=30+P.e.textContent.length*7.5+(p.html.match(/<svg/g)||[]).length*13}
   const fit=A.fit?A.fit(t.id):null;
   P.e.className=`pin s-${p.s}${SEL===t.id?' sel':''}${P.small?' small':''}${fit===false?' nofit':''}`;P.e.setAttribute('aria-label',`Mesa ${t.label}`)})}
@@ -65,6 +65,8 @@ const CSS=`.sv3{position:relative;overflow:hidden;background:radial-gradient(ell
 @keyframes beat{50%{box-shadow:0 0 0 5px #E9A23B44,0 4px 12px #0009}}
 .sv3 .pin.small .c{flex-direction:column;gap:0;padding:2px 2px 3px;border-radius:12px}.pin.small .x{gap:0}.pin.small .p svg{display:none}.pin.small .x>span+span{border:0;padding:0}.pin.small .t{font-size:10px;line-height:1.15}
 .sv3 .pin.small .c.kd .n{box-shadow:0 0 0 2px var(--kid)}.pin.small.s-free .c,.sv3 .pin.small.s-dirty .c,.sv3 .pin.small.s-off .c{padding:2px}
+.sv3 .pin .c.wl{--c:#fff;background:#fff;color:#0F1116;border-color:#fff}.sv3 .pin .c.wl .n{background:#0F1116;color:#fff}
+.sv3 .pin .c.wl0{--c:#9AA0AA;background:#1A1D23d9;color:#AEB3BC;border-color:#6B717C;box-shadow:none;font-weight:600}.sv3 .pin .c.wl0 .n{background:#3A3F48;color:#C9CDD3}
 .sv3 .pin.sel .c{outline:2px solid var(--ink);outline-offset:2px}
 .sv3 .zonetag{position:absolute;left:0;top:0;pointer-events:none;font:700 11px/1 var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:#E8EAEE99;transform:translate(-50%,-50%);white-space:nowrap}
 .sv3 .svhint{position:absolute;left:50%;transform:translateX(-50%);top:10px;white-space:nowrap;font-size:12px;font-weight:600;color:var(--muted);background:#12151Bdd;border-radius:9px;padding:6px 10px;transition:opacity .5s}
