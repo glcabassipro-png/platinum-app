@@ -53,6 +53,9 @@ h1{font-size:1.75rem} h2{font-size:1.2rem} h3{font-size:1rem}
 .brand small{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--side-ink)}
 .nav{display:flex;flex-direction:column;gap:2px}
 .nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--side-ink);text-decoration:none;font-weight:600}
+.nav-g{font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--side-ink);opacity:.55;padding:14px 10px 4px}
+.nav .nav-g:first-child{padding-top:2px}
+.sheet-list .nav-g{color:var(--muted);opacity:1;padding:12px 4px 2px}
 .nav a:hover{background:var(--side-active);color:var(--side-hi)}
 .nav a[aria-current="page"]{background:var(--side-active);color:var(--side-hi);box-shadow:inset 3px 0 0 var(--accent)}
 .nav svg{width:18px;height:18px;flex:none}
@@ -305,6 +308,7 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
   .side{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));gap:10px;z-index:20;overflow-x:auto}
   .brand small,.side-foot{display:none}
   .nav{flex-direction:row}
+  .nav .nav-g{display:none}
   .nav a{padding:8px 10px;white-space:nowrap}
   .nav a span.t{display:none}
   .nav a[aria-current="page"] span.t{display:inline}
@@ -448,4 +452,10 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .h-hd::after{content:"";position:absolute;top:25%;bottom:25%;left:4px;width:2px;border-radius:2px;background:rgba(255,255,255,.55);opacity:0;transition:opacity .15s}
 .h-b.dd:hover .h-hd::after,.h-b.dragging .h-hd::after{opacity:1}
 @media (pointer:coarse){.h-hd{width:14px}.h-hd::after{opacity:.8}}
+
+/* Intercambiar / cancelar en la ficha de la mesa */
+.sw-list{display:flex;flex-direction:column;gap:6px}
+.sw-it{justify-content:flex-start;gap:10px;text-align:left;white-space:normal}
+.sw-it b{min-width:64px}
+.btn.danger.confirm{background:var(--occ);color:#fff;border-color:var(--occ)}
 </style>
