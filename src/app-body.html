@@ -587,9 +587,18 @@ function queueHtml(list,part){
  if(list.length)alerts.unshift(['warn',`${list.length} ${plural(list.length,'reservación','reservaciones')} sin mesa en la ${U.service}`]);
  const h0=U.service==='cena'?17:13,h1=U.service==='cena'?22:16,hrs=[];for(let h=h0;h<=h1;h++)hrs.push(h);
  const per=hrs.map(h=>sv.filter(r=>Math.floor(toMin(r.time)/60)===h).reduce((a,r)=>a+(+r.covers||0),0)),mx=Math.max(...per,1);
- const ins=`<div class="dk"><div class="dk-i"><span>Reservaciones</span><b class="tnum">${act.length}</b><small>${pend?pend+' '+plural(pend,'pendiente','pendientes')+' de confirmar':'todas confirmadas'}</small></div><div class="dk-i"><span>Personas</span><b class="tnum">${pers}</b><small>en el día</small></div><div class="dk-i"><span>Ocupación ${U.service}</span><b class="tnum">${occ} %</b><small>${svP} de ${seats} lugares</small><i class="dk-bar"><i style="width:${Math.min(100,occ)}%"></i></i></div></div>
- <div class="dk-2"><div><h3>Para tener en cuenta</h3><div class="panel-list small">${alerts.map(a=>`<div class="it"><span>${esc(a[1])}</span><span class="pill p-${a[0]}"></span></div>`).join('')||'<p class="small muted">Nada especial: sin alergias, cumpleaños ni reservaciones sin mesa.</p>'}</div></div>
- <div><h3>Personas por hora · ${U.service}</h3><div class="bars" style="height:110px">${hrs.map((h,i)=>`<div class="b"><em class="tnum">${per[i]||''}</em><i style="height:${per[i]/mx*100}%"></i><span>${h} h</span></div>`).join('')}</div></div></div>`;
+ const dLab=dayLabel(PD()).replace(/^./,x=>x.toUpperCase()),svcL=U.service==='cena'?'Cena':'Comida';
+ const dHead=`<div class="dash-h"><span class="dash-k">Resumen del día</span><span class="dash-d">${esc(dLab)}${PD()===0?' · hoy':''}</span></div>`;
+ const ins=!act.length?`<section class="dash dash-empty" aria-label="Resumen del día">${dHead}<div class="dash-e"><span class="dash-ei" aria-hidden="true">${I.plan}</span><div><b>Todavía no hay reservaciones para este día</b><small>Las del sitio web y las del equipo aparecerán aquí con sus cifras.</small></div><button class="btn sm" data-action="new-resa" ${PD()>0?`data-date="${dayToISO(PD())}"`:''}>${I.plus} Nueva reservación</button></div></section>`
+ :`<section class="dash" aria-label="Resumen del día">${dHead}
+  <div class="dash-g">
+   <div class="dash-c"><span>Reservaciones</span><b class="tnum">${act.length}</b><small>${pend?`<em class="dash-w">${pend} ${plural(pend,'pendiente','pendientes')}</em> de confirmar`:'todas confirmadas'}</small></div>
+   <div class="dash-c"><span>Personas</span><b class="tnum">${pers}</b><small>${act.reduce((a,r)=>a+(+r.kids||0),0)?act.reduce((a,r)=>a+(+r.kids||0),0)+' niños · ':''}${act.reduce((a,r)=>a+(+r.babies||0),0)?act.reduce((a,r)=>a+(+r.babies||0),0)+' bebés · ':''}en el día</small></div>
+   <div class="dash-c"><span>Ocupación · ${svcL.toLowerCase()}</span><b class="tnum">${occ}<i>%</i></b><small>${svP} de ${seats} lugares</small><i class="dk-bar"><i style="width:${Math.min(100,occ)}%"></i></i></div>
+   <div class="dash-c dash-hr"><span>Llegadas · ${svcL.toLowerCase()}</span>${svP?`<div class="bars mini">${hrs.map((h,i)=>`<div class="b" title="${per[i]} personas a las ${h} h"><em class="tnum">${per[i]||''}</em><i style="height:${per[i]/mx*100}%"></i><span>${h}</span></div>`).join('')}</div>`:`<small class="dash-none">Sin llegadas en la ${svcL.toLowerCase()}</small>`}</div>
+  </div>
+  <div class="dash-a"><span class="dash-k">Para tener en cuenta</span>${alerts.length?alerts.map(a=>`<span class="dash-chip c-${a[0]}">${esc(a[1])}</span>`).join(''):'<span class="dash-chip c-ok">✓ Todo en orden: sin alergias, cumpleaños ni mesas pendientes</span>'}</div>
+ </section>`;
  const g1=rs.filter(r=>svcOf(r)==='comida'),g2=rs.filter(r=>svcOf(r)==='cena');
  if(part==='ins')return `<div class="dk-top">${ins}</div>`;
  return `<div class="dl-head"><div><h2 style="margin:0">Reservaciones del día</h2><p class="small muted" style="margin:2px 0 0">${act.length} ${plural(act.length,'reservación','reservaciones')} · ${pers} ${plural(pers,'persona','personas')}${rs.length-act.length?` · ${rs.length-act.length} ${plural(rs.length-act.length,'cancelada o no-show','canceladas o no-show')}`:''}</p></div>${list.length?`<button class="btn sm" data-action="auto-place">${I.magic} Asignar mesas (${list.length})</button>`:''}</div>
@@ -793,7 +802,7 @@ VIEWS.reservaciones=()=>{
  const past=b<0,sorted=rs.sort((x,y)=>past?(y.day-x.day||toMin(x.time)-toMin(y.time)):(x.day-y.day||toMin(x.time)-toMin(y.time)));
  const days=[...new Set(sorted.map(r=>r.day))];
  const off=a<0?rs.filter(r=>r.day<0&&r.tableId&&TB(r.tableId)&&!TB(r.tableId).active).length:0;
- return head+`${a<0?`<div class="notice">El historial conserva cada reservación con su mesa, aunque la mesa esté desactivada hoy.${off?` ${off} ${plural(off,'reservación','reservaciones')} ${plural(off,'fue','fueron')} en mesas desactivadas.`:''}</div>`:''}
+ return head+`
   ${days.map(d=>{const l=sorted.filter(r=>r.day===d),la=l.filter(r=>!INACTIVE.includes(r.status));return `<h2>${esc(dayLabel(d).replace(/^./,x=>x.toUpperCase()))} <span class="muted small">${la.length} ${plural(la.length,'reservación','reservaciones')} · ${la.reduce((s,r)=>s+r.covers,0)} personas</span></h2>${resTable(l)}`}).join('')||'<div class="notice">Sin reservaciones en estas fechas.</div>'}
   ${a>=0?tip:''}`;
 };
