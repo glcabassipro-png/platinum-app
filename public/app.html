@@ -169,6 +169,7 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 @media (max-width:640px){.sv-card{left:10px;right:10px;width:auto;top:auto;max-height:62%}}
 .plan-layout{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
 .pbar2{margin-top:-6px}
+.dk-top{margin:4px 0 18px}.dk-top .dk-2{margin-top:14px}.dk-top .bars{height:90px!important}
 @media (min-width:1500px){.plan-layout:not(.one){grid-template-columns:minmax(0,1fr) 300px}}
 @media (max-width:700px){#planSide.ps-flat{padding:4px 0 0;background:transparent;border:0;box-shadow:none}}
 .plan-scroll{overflow-x:auto;border-radius:14px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);padding:10px}
@@ -1068,7 +1069,7 @@ function planBody(){
  const cnt=k=>st.filter(x=>x.s===k).length;
  const dl=dayLabel(PDd).replace(/^./,x=>x.toUpperCase());
  const head=ed?`<div class="head"><div><h1>Diseño del plano</h1><p>Arrastra una mesa para moverla, haz clic en ella para modificarla. Los cambios se guardan solos.</p></div><a class="btn primary" href="#plano">${I.plan} Ver el plano</a></div>`
- :`<div class="rbar pbar pbar2">
+ :`${queueHtml(unassigned,'ins')}<div class="rbar pbar pbar2">
   <label class="slider pb-slider" for="nowSlider"><span class="label">Hora</span><input id="nowSlider" type="range" min="${range[0]}" max="${range[1]}" step="15" value="${U.now}"><output id="nowOut" class="tnum">${fmt(U.now)}</output></label>
   <div class="legend"><span><i style="border-color:var(--free);background:var(--free-bg)"></i>Libre ${cnt('free')}</span><span><i style="border-color:var(--res);background:var(--res-bg)"></i>Reservada ${cnt('res')}</span><span><i style="border-color:var(--occ);background:var(--occ-bg)"></i>Ocupada ${cnt('occ')}</span><span><i style="border-color:var(--warn);background:var(--warn-bg)"></i>Con retraso ${cnt('late')}</span></div>
  </div>
@@ -1124,7 +1125,7 @@ function turnosHtml(){
    return `<div class="it ${past?'slot-past':''}">${head}<span class="muted">${past?'Sin reservación':'Libre <span style="white-space:nowrap">· '+t.min+'-'+t.seats+' p.</span>'}</span>${past?'<span></span>':`<button class="btn sm" data-action="new-resa" data-table="${t.id}" data-time="${h}">${I.plus} Reservar</button>`}</div>`}).join('')}
   </div>`}).join('');
 }
-function queueHtml(list){
+function queueHtml(list,part){
  const rs=S.reservations.filter(r=>r.day===PD()).sort((a,b)=>a.time.localeCompare(b.time)),act=rs.filter(r=>!INACTIVE.includes(r.status)),pers=act.reduce((a,r)=>a+(+r.covers||0),0);
  const row=r=>{const c=C(r.contactId),tb=r.tableId&&TB(r.tableId),off=INACTIVE.includes(r.status),kb=kbTxt(r);
   const mesa=tb?`<span class="dl-mesa">Mesa <b>${esc(tb.label)}</b></span>`:off?'<span class="dl-mesa muted">—</span>':`<span class="qi dl-free ${U.armed===r.id?'armed':''}" draggable="true" data-resa="${r.id}" role="button" tabindex="0" title="Toca y luego toca una mesa">Sin mesa</span>`;
@@ -1141,7 +1142,8 @@ function queueHtml(list){
  <div class="dk-2"><div><h3>Para tener en cuenta</h3><div class="panel-list small">${alerts.map(a=>`<div class="it"><span>${esc(a[1])}</span><span class="pill p-${a[0]}"></span></div>`).join('')||'<p class="small muted">Nada especial: sin alergias, cumpleaños ni reservaciones sin mesa.</p>'}</div></div>
  <div><h3>Personas por hora · ${U.service}</h3><div class="bars" style="height:110px">${hrs.map((h,i)=>`<div class="b"><em class="tnum">${per[i]||''}</em><i style="height:${per[i]/mx*100}%"></i><span>${h} h</span></div>`).join('')}</div></div></div>`;
  const g1=rs.filter(r=>svcOf(r)==='comida'),g2=rs.filter(r=>svcOf(r)==='cena');
- return ins+`<div class="dl-head" style="margin-top:22px"><div><h2 style="margin:0">Reservaciones del día</h2><p class="small muted" style="margin:2px 0 0">${act.length} ${plural(act.length,'reservación','reservaciones')} · ${pers} ${plural(pers,'persona','personas')}${rs.length-act.length?` · ${rs.length-act.length} ${plural(rs.length-act.length,'cancelada o no-show','canceladas o no-show')}`:''}</p></div>${list.length?`<button class="btn sm" data-action="auto-place">${I.magic} Asignar mesas (${list.length})</button>`:''}</div>
+ if(part==='ins')return `<div class="dk-top">${ins}</div>`;
+ return `<div class="dl-head"><div><h2 style="margin:0">Reservaciones del día</h2><p class="small muted" style="margin:2px 0 0">${act.length} ${plural(act.length,'reservación','reservaciones')} · ${pers} ${plural(pers,'persona','personas')}${rs.length-act.length?` · ${rs.length-act.length} ${plural(rs.length-act.length,'cancelada o no-show','canceladas o no-show')}`:''}</p></div>${list.length?`<button class="btn sm" data-action="auto-place">${I.magic} Asignar mesas (${list.length})</button>`:''}</div>
  <h3 class="dl-svc">Comida <span class="muted small">${g1.length}</span></h3>${resTable(g1)}
  <h3 class="dl-svc">Cena <span class="muted small">${g2.length}</span></h3>${resTable(g2)}`;
 }
