@@ -413,6 +413,11 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .wk-add{margin-top:auto;align-self:flex-start}
 @media (max-width:1100px){.wk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:700px){.wk-grid{grid-template-columns:1fr}.wk-day{min-height:0}.wk-h{font-size:1rem}}
+
+/* Rango de fechas en Reservaciones */
+.rng{display:inline-flex;gap:6px;align-items:flex-end;flex-wrap:wrap}
+.rng label{display:flex;flex-direction:column;gap:2px;font-size:.72rem;font-weight:600;color:var(--muted)}
+.rng input{width:auto}
 </style>
 <style>
 .net-bar{background:var(--warn-bg);color:var(--warn);font-size:.82rem;font-weight:700;padding:8px 16px;text-align:center}
@@ -1039,7 +1044,7 @@ function tablePanel(t){
 
 const STATUSES=['confirmada','pendiente','llegó','terminada','no-show','cancelada'];
 /* ---------- Calendario semanal (lunes a domingo), navegable hasta un año adelante ---------- */
-const resSeg=()=>`<div class="seg" role="group" aria-label="Vista"><button data-action="rday" data-v="0" aria-pressed="${U.resDay===0}">Hoy</button><button data-action="rday" data-v="1" aria-pressed="${U.resDay===1}">Mañana</button><button data-action="rday" data-v="w" aria-pressed="${U.resDay==='w'}">Semana</button><button data-action="rday" data-v="h" aria-pressed="${U.resDay==='h'}">Historial</button></div>`;
+const resSeg=()=>`<div class="seg" role="group" aria-label="Vista"><button data-action="rday" data-v="0" aria-pressed="${U.resDay===0&&U.resTo==null}">Hoy</button><button data-action="rday" data-v="1" aria-pressed="${U.resDay===1&&U.resTo==null}">Mañana</button><button data-action="rday" data-v="w" aria-pressed="${U.resDay==='w'}">Semana</button><button data-action="rday" data-v="h" aria-pressed="${U.resDay==='h'}">Historial</button></div>`;
 const WK_MON=()=>-((wdOf(isoToday())+6)%7);
 const WK_MAX=()=>Math.floor((366-WK_MON())/7);
 const wkOfDay=d=>Math.floor((d-WK_MON())/7);
@@ -1125,21 +1130,36 @@ function seatW(w,tableId){
  const r={id:uid(),contactId:c.id,day:0,time:fmt(U.now),covers:k,kids:+w.kids||0,babies:+w.babies||0,tableId:t.id,status:'llegó',source:'Lista de espera',note:w.note||'',wa:'—'};
  S.reservations.push(r);Object.assign(w,{status:'sentado',tableId:t.id,seatedAt:Date.now(),resId:r.id});U.armedW=null;save();
  toast(`${w.name||'Grupo'} en la mesa ${t.label} (esperó ${wMin(w)} min)`);return true}
-VIEWS.reservaciones=()=>{
- if(U.resDay==='h')return histView();
- if(U.resDay==='w')return weekView();
- const rs=S.reservations.filter(r=>r.day===U.resDay).sort((a,b)=>toMin(a.time)-toMin(b.time));
- const group=svc=>rs.filter(r=>svcOf(r)===svc);
- const tbl=list=>`<div class="tablewrap stackable resa-cards"><table class="list"><thead><tr><th>Hora</th><th>Cliente</th><th>Pers.</th><th>Mesa</th><th>WhatsApp</th><th>Estado</th></tr></thead><tbody>
+const resTable=list=>`<div class="tablewrap stackable resa-cards"><table class="list"><thead><tr><th>Hora</th><th>Cliente</th><th>Pers.</th><th>Mesa</th><th>WhatsApp</th><th>Estado</th></tr></thead><tbody>
   ${list.map(r=>{const c=C(r.contactId);return `<tr><td class="tnum"><b>${r.time}</b></td><td class="grow"><a href="#" data-action="open-contact" data-id="${c.id}" style="color:inherit;font-weight:700">${esc(fullName(c))}</a> ${c.tags.map(tagHtml).join(' ')}${r.note?`<div class="small muted">${esc(r.note)}</div>`:''}</td><td class="tnum" data-l="Pers.">${r.covers}</td>
    <td data-l="Mesa">${r.day<0?tblCell(r):`<select data-action="set-table" data-id="${r.id}" aria-label="Mesa"><option value="">—</option>${offTbl(r)}${ACT().map(t=>`<option value="${t.id}" ${t.id===r.tableId?'selected':''} ${t.seats<r.covers||t.min>r.covers?'disabled':''}>${esc(t.label)}</option>`).join('')}</select>${r.prevTable?`<div class="small muted">Antes: mesa ${esc(TL(r.prevTable))} (desactivada)</div>`:''}`}</td>
    <td data-l="WhatsApp">${waBtn(r)}</td>
    <td data-l="Estado">${r.day<0?`<span class="small">${esc(r.status)}</span>`:`<select data-action="set-status" data-id="${r.id}" aria-label="Estado">${STATUSES.map(s=>`<option ${s===r.status?'selected':''}>${s}</option>`).join('')}</select>`}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">Sin reservaciones.</td></tr>'}
  </tbody></table></div>`;
+const rangeInputs=(a,b)=>`<div class="rng" role="group" aria-label="Fechas"><label><span>Desde</span><input type="date" data-action="rdate" value="${dayToISO(a)}" max="${dayToISO(366)}" aria-label="Desde"></label><label><span>Hasta</span><input type="date" data-action="rdate2" value="${dayToISO(b)}" min="${dayToISO(a)}" max="${dayToISO(400)}" aria-label="Hasta"></label></div>`;
+function rangeView(a,b){
+ const rs=S.reservations.filter(r=>r.day>=a&&r.day<=b).sort((x,y)=>x.day-y.day||toMin(x.time)-toMin(y.time));
+ const act=rs.filter(r=>!INACTIVE.includes(r.status)),pers=act.reduce((s,r)=>s+r.covers,0);
+ const days=[...new Set(rs.map(r=>r.day))];
+ const f=d=>new Date(dayToISO(d)+'T12:00:00Z').toLocaleDateString('es-MX',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
+ return `<div class="head"><div><h1>Reservaciones</h1><p>Del ${esc(f(a))} al ${esc(f(b))} · ${act.length} ${plural(act.length,'reservación','reservaciones')} · ${pers} personas</p></div>
+  <div class="row">${resSeg()}${rangeInputs(a,b)}<button class="btn primary" data-action="new-resa">${I.plus} Nueva reservación</button></div></div>
+  ${days.map(d=>{const l=rs.filter(r=>r.day===d),la=l.filter(r=>!INACTIVE.includes(r.status));return `<h2>${esc(dayLabel(d).replace(/^./,x=>x.toUpperCase()))} <span class="muted small">${la.length} ${plural(la.length,'reservación','reservaciones')} · ${la.reduce((s,r)=>s+r.covers,0)} personas</span></h2>${resTable(l)}`}).join('')||'<div class="notice">Sin reservaciones en estas fechas.</div>'}
+  <p class="small muted">Para ver un solo día, pon la misma fecha en «Desde» y «Hasta».</p>`;
+}
+VIEWS.reservaciones=()=>{
+ if(U.resDay==='h')return histView();
+ if(U.resDay==='w')return weekView();
+ const R2=U.resTo!=null&&U.resTo>U.resDay?Math.min(U.resTo,U.resDay+400):null;
+ if(R2!=null)return rangeView(U.resDay,R2);
+ const rs=S.reservations.filter(r=>r.day===U.resDay).sort((a,b)=>toMin(a.time)-toMin(b.time));
+ const group=svc=>rs.filter(r=>svcOf(r)===svc);
+ const tbl=resTable;
+
  const g1=group('comida'),g2=group('cena');
  const pers=rs.filter(r=>!INACTIVE.includes(r.status)).reduce((a,r)=>a+r.covers,0);
  return `<div class="head"><div><h1>Reservaciones</h1><p>${esc(dayLabel(U.resDay))} · ${pers} personas</p></div>
-  <div class="row">${resSeg()}<input type="date" data-action="rdate" value="${dayToISO(U.resDay)}" aria-label="Elegir otro día" style="width:auto">
+  <div class="row">${resSeg()}${rangeInputs(U.resDay,U.resDay)}
   <button class="btn primary" data-action="new-resa">${I.plus} Nueva reservación</button></div></div>
   ${U.resDay===0?waitBar():''}
   <h2>Comida <span class="muted small">${g1.length} ${plural(g1.length,'reservación','reservaciones')}</span></h2>${tbl(g1)}
@@ -1754,9 +1774,9 @@ document.addEventListener('click',e=>{
    Object.assign(t,{label:lab,min:mn,seats:mx,zone:$('#teZone').value,shape:$('#teShape').value,bench:$('#teBench').checked,slots:sl});
    {const Z=ZONES[zKey(t)];if(t.x>Z.W-20||t.y>Z.H-20){t.x=Z.W/2;t.y=Z.H/2}}
    save();U.selTable=null;toast(`Mesa ${lab} guardada`);render();break}
-  case 'rday':U.resDay=b.dataset.v==='h'||b.dataset.v==='w'?b.dataset.v:+b.dataset.v;if(b.dataset.v==='w')U.wk=0;render();break;
+  case 'rday':U.resTo=null;U.resDay=b.dataset.v==='h'||b.dataset.v==='w'?b.dataset.v:+b.dataset.v;if(b.dataset.v==='w')U.wk=0;render();break;
   case 'wk-go':U.wk=+b.dataset.v===0?0:(U.wk||0)+(+b.dataset.v);render();break;
-  case 'wk-day':U.resDay=+b.dataset.v;render();break;
+  case 'wk-day':U.resTo=null;U.resDay=+b.dataset.v;render();break;
   case 'ctag':U.ctag=b.dataset.v;U.clim=150;render();break;
   case 'cmore':U.clim=(U.clim||150)+300;render();break;
   case 'import':importModal();break;
@@ -1831,7 +1851,8 @@ document.addEventListener('change',e=>{
  if(hChange(el))return;
  if(el.dataset.wa){const k=el.dataset.wa,v=el.type==='checkbox'?el.checked:+el.value;api('/api/wa',{method:'POST',body:{[k]:v}}).then(()=>{toast('Guardado');if(WAI)WAI[k]=v}).catch(()=>toast('No se pudo guardar'));return}
  if(a==='move-time'&&/^\d\d:\d\d$/.test(el.value)){U.moveTime=el.value;render();return}
- if(a==='rdate'&&el.value){U.resDay=isoToDay(el.value);render();return}
+ if(a==='rdate'&&el.value){const n=isoToDay(el.value);U.resTo=U.resTo!=null&&U.resTo>n?U.resTo:null;U.resDay=n;render();return}
+ if(a==='rdate2'&&el.value){const n=isoToDay(el.value),d0=typeof U.resDay==='number'?U.resDay:0;U.resDay=Math.min(d0,n);U.resTo=Math.max(d0,n)>U.resDay?Math.max(d0,n):null;render();return}
  if(a==='wkdate'&&el.value){U.wk=wkOfDay(isoToDay(el.value));render();return}
  if(a==='set-status'){const r=S.reservations.find(x=>x.id===id);r.status=el.value;save();toast(`Estado: ${el.value}`);render()}
  if(a==='set-table'){const r=S.reservations.find(x=>x.id===id);if(!el.value){r.tableId=null;save()}else assign(r,el.value);render()}
