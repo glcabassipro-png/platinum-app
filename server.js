@@ -308,8 +308,9 @@ function openAt(date, time) {
   const m = toMin(time); return rg.some(([a, b]) => a && b && m >= toMin(a) && m <= toMin(b) - h.lastCall);
 }
 function busy(tableId, date, time, ignore) {
-  const a = toMin(time), d = TURN();
-  return all('reservations').some(r => r.id !== ignore && r.tableId === tableId && r.date === date && !['cancelada', 'no-show', 'terminada'].includes(r.status) && Math.abs(toMin(r.time) - a) < d);
+  const t = getDoc('tables', tableId) || {}, D = h => (t.durs && +t.durs[h]) || TURN();
+  const a = toMin(time), ae = a + D(time);
+  return all('reservations').some(r => { if (r.id === ignore || r.tableId !== tableId || r.date !== date || ['cancelada', 'no-show', 'terminada'].includes(r.status)) return false; const b = toMin(r.time); return b < ae && a < b + D(r.time); });
 }
 function takenMap(days = 21) {
   const out = {}; const start = todayISO(0), end = todayISO(days);
@@ -344,7 +345,7 @@ async function handle(req, res) {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-  if (p === '/healthz') return send(res, 200, 'ok v12');
+  if (p === '/healthz') return send(res, 200, 'ok v13');
 
   /* public API */
   if (p === '/api/public/site' && m === 'GET') {

@@ -439,6 +439,16 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
  .rb-view{margin-left:0}
 }
 .r-sum{margin:-4px 0 6px;font-weight:600;color:var(--ink)}
+
+/* Turnos: arrastrar y estirar */
+.h-b.dd{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;padding-left:0}
+.h-b.dd .h-bt{padding-left:8px;pointer-events:none;overflow:hidden;text-overflow:clip;font-weight:800}
+.h-b.dd.dragging{cursor:grabbing;z-index:3;box-shadow:0 0 0 2px var(--accent),0 4px 14px rgba(0,0,0,.35);overflow:visible}
+.h-hd{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;z-index:2}
+.h-hd.l{left:0}.h-hd.r{right:0}
+.h-hd::after{content:"";position:absolute;top:25%;bottom:25%;left:4px;width:2px;border-radius:2px;background:rgba(255,255,255,.55);opacity:0;transition:opacity .15s}
+.h-b.dd:hover .h-hd::after,.h-b.dragging .h-hd::after{opacity:1}
+@media (pointer:coarse){.h-hd{width:14px}.h-hd::after{opacity:.8}}
 </style>
 <style>
 .net-bar{background:var(--warn-bg);color:var(--warn);font-size:.82rem;font-weight:700;padding:8px 16px;text-align:center}
@@ -828,7 +838,8 @@ const LN=c=>c.last||c.first;
 const U={walkinFor:null,armedW:null,nowLive:true,service:'cena',now:toMin('20:00'),planView:'plan',edit:false,selTable:null,armed:null,rA:0,rB:0,rV:'lista',cq:'',ctag:'',relTab:'auto',editAuto:null,menuTab:'food',mlang:'es'};
 
 /* ---------- Table status ---------- */
-const dur=r=>S.settings.turn||75;
+const SDUR=(t,h)=>(t&&t.durs&&+t.durs[h])||S.settings.turn||75;
+const dur=r=>r&&r.tableId&&r.time?SDUR(S.tables.find(x=>x.id===r.tableId),r.time):(S.settings.turn||75);
 const SL=t=>(t&&t.slots)||[];
 const slotOk=(t,r)=>!SL(t).length||SL(t).includes(r.time);
 const allSlots=()=>[...new Set(ACT().flatMap(SL))].sort();
@@ -1460,15 +1471,55 @@ function hIssues(){
  return out}
 function hBlocks(wd){
  const H=HRS(),rg=H[wd]||[],d=TURN(),tabs=BOOKT();
- const mins=[...rg.flatMap(([a,b])=>a&&b?[toMin(a),toMin(b)]:[]),...tabs.flatMap(t=>SL(t).map(h=>[toMin(h),toMin(h)+d])).flat()];
+ const mins=[...rg.flatMap(([a,b])=>a&&b?[toMin(a),toMin(b)]:[]),...tabs.flatMap(t=>SL(t).map(h=>[toMin(h),toMin(h)+SDUR(t,h)])).flat()];
+ const ed=isAdmin();
  const st=Math.floor(Math.min(...mins,17*60)/60)*60,en=Math.ceil(Math.max(...mins,23*60)/60)*60,span=en-st;
  const pc=m=>((m-st)/span*100).toFixed(2);
  const ticks=[];for(let m=st;m<=en;m+=60)ticks.push(m);
  const open=rg.filter(([a,b])=>a&&b).map(([a,b])=>`<i class="h-open" style="left:${pc(toMin(a))}%;width:${(toMin(b)-toMin(a))/span*100}%"></i>`).join('');
  const grid=ticks.map(m=>`<i class="h-tick" style="left:${pc(m)}%"></i>`).join('');
- const row=t=>`<div class="h-tr"><button class="h-tl" data-action="h-table" data-id="${t.id}" aria-label="Turnos de la mesa ${esc(t.label)}">${esc(t.label)}<small>${t.min}-${t.seats}p</small></button><div class="h-track">${grid}${open}${SL(t).slice().sort().map(h=>{const ok=inRanges(rg,h);return `<span class="h-b ${ok?'ok':'off'}" style="left:${pc(toMin(h))}%;width:${d/span*100}%" title="Mesa ${esc(t.label)} · ${h}–${fmt(toMin(h)+d)}${ok?'':' · fuera del horario este día'}">${h}</span>`}).join('')}</div></div>`;
+ const row=t=>`<div class="h-tr"><button class="h-tl" data-action="h-table" data-id="${t.id}" aria-label="Turnos de la mesa ${esc(t.label)}">${esc(t.label)}<small>${t.min}-${t.seats}p</small></button><div class="h-track" data-st="${st}" data-span="${span}">${grid}${open}${SL(t).slice().sort().map(h=>{const ok=inRanges(rg,h),dd=SDUR(t,h);return `<span class="h-b ${ok?'ok':'off'} ${ed?'dd':''}" data-t="${t.id}" data-h="${h}" style="left:${pc(toMin(h))}%;width:${dd/span*100}%" title="Mesa ${esc(t.label)} · ${h}–${fmt(toMin(h)+dd)}${ok?'':' · fuera del horario este día'}${ed?' · arrastra para mover, estira los bordes para cambiar la duración':''}">${ed?'<i class="h-hd l" data-hd="l"></i>':''}<b class="h-bt">${h}</b>${ed?'<i class="h-hd r" data-hd="r"></i>':''}</span>`}).join('')}</div></div>`;
  const z=k=>{const ts=tabs.filter(t=>ZN(t)===k).sort(numSort);return ts.length?`<div class="h-zone">${k==='Terraza'?'Terraza':'Adentro'}</div>${ts.map(row).join('')}`:''};
  return `<div class="h-tl-wrap"><div class="h-tr h-axis"><span></span><div class="h-track">${ticks.map((m,i)=>i%2&&ticks.length>9?'':`<em style="left:${pc(m)}%">${m/60}h</em>`).join('')}</div></div>${z('Interior')}${z('Terraza')}</div>`}
+/* Turnos: arrastrar un bloque (misma mesa) o estirar sus bordes. Paso de 5 min.
+   Límites: empieza dentro del horario del día (a más tardar «última reservación» antes de cerrar),
+   sin encimarse con los otros turnos de la mesa, duración entre 30 min y 4 h. */
+let HDD=null;
+function hDragStart(e){
+ const b=e.target.closest('.h-b.dd');if(!b||e.button>0)return;
+ const t=TB(b.dataset.t),h=b.dataset.h,tr=b.parentElement;if(!t)return;
+ const wd=U.hDay==null?wdOf(isoToday()):U.hDay,rg=(HRS()[wd]||[]).filter(([a,c])=>a&&c),lc=LASTCALL();
+ const s0=toMin(h),d0=SDUR(t,h);
+ const others=SL(t).filter(x=>x!==h).map(x=>[toMin(x),toMin(x)+SDUR(t,x)]).sort((a,c)=>a[0]-c[0]);
+ const prevEnd=Math.max(-1e9,...others.filter(o=>o[0]<s0).map(o=>o[1]));
+ const nextStart=Math.min(1e9,...others.filter(o=>o[0]>s0).map(o=>o[0]));
+ const openMin=rg.length?Math.min(...rg.map(([a])=>toMin(a))):0,lastStart=rg.length?Math.max(...rg.map(([,c])=>toMin(c)-lc)):24*60;
+ HDD={b,t,h,tr,mode:e.target.dataset.hd||'m',x0:e.clientX,s0,d0,s:s0,d:d0,moved:false,
+  minS:Math.max(openMin,prevEnd),maxS:lastStart,maxE:Math.min(nextStart,24*60+120),mpp:+tr.dataset.span/tr.getBoundingClientRect().width,st:+tr.dataset.st,span:+tr.dataset.span};
+ b.setPointerCapture&&b.setPointerCapture(e.pointerId);b.classList.add('dragging');e.preventDefault();
+}
+function hDragMove(e){
+ const g=HDD;if(!g)return;const dm=Math.round((e.clientX-g.x0)*g.mpp/5)*5;if(Math.abs(e.clientX-g.x0)>3)g.moved=true;
+ const cl=(v,a,c)=>Math.max(a,Math.min(c,v));let s=g.s0,d=g.d0;
+ if(g.mode==='m'){s=cl(g.s0+dm,g.minS,Math.min(g.maxS,g.maxE-d))}
+ else if(g.mode==='l'){const end=g.s0+g.d0;s=cl(g.s0+dm,Math.max(g.minS,end-240),Math.min(g.maxS,end-30));d=end-s}
+ else{d=cl(g.d0+dm,30,Math.min(240,g.maxE-g.s0))}
+ g.s=s;g.d=d;g.b.style.left=((s-g.st)/g.span*100)+'%';g.b.style.width=(d/g.span*100)+'%';
+ g.b.querySelector('.h-bt').textContent=fmt(s)+(g.mode==='m'?'':'–'+fmt(s+d));
+}
+function hDragEnd(){
+ const g=HDD;if(!g)return;HDD=null;g.b.classList.remove('dragging');
+ if(!g.moved||(g.s===g.s0&&g.d===g.d0)){render();return}
+ const nh=fmt(g.s),t=g.t;
+ if(nh!==g.h&&SL(t).includes(nh)){toast('Esa mesa ya tiene un turno a las '+nh);render();return}
+ t.slots=SL(t).map(x=>x===g.h?nh:x).sort();
+ const durs={...(t.durs||{})};delete durs[g.h];if(g.d!==TURN())durs[nh]=g.d;else delete durs[nh];t.durs=durs;
+ hSave(`Mesa ${t.label}: turno ${nh}–${fmt(g.s+g.d)}`);
+}
+document.addEventListener('pointerdown',hDragStart);
+document.addEventListener('pointermove',hDragMove);
+document.addEventListener('pointerup',hDragEnd);
+document.addEventListener('pointercancel',()=>{if(HDD){HDD.b.classList.remove('dragging');HDD=null;render()}});
 VIEWS.horarios=()=>{
  const H=HRS(),G=GHRS(),iss=hIssues(),ed=isAdmin(),g=S.settings.tgen||TGEN0,d=TURN(),lc=LASTCALL(),dis=ed?'':'disabled';
  const today=isoToday();S.settings.special=(S.settings.special||[]).filter(x=>x.date>=today);
@@ -1496,7 +1547,7 @@ VIEWS.horarios=()=>{
   ${ed?`<div class="h-spf"><label class="field" for="spD"><span>Día</span><input type="date" id="spD" min="${today}"></label><label class="field" for="spK"><span>Ese día</span><select id="spK"><option value="c">Cerrado</option><option value="h">Horario especial</option></select></label><label class="field" for="spA"><span>Abre</span><input type="time" id="spA" step="300" value="14:00"></label><label class="field" for="spB"><span>Cierra</span><input type="time" id="spB" step="300" value="22:30"></label><label class="field" for="spN"><span>Nota</span><input type="text" id="spN" placeholder="Ej. Yom Kipur"></label><button class="btn" data-action="h-sp-add">Agregar</button></div>`:''}</div>
  <div class="card stack"><h2 style="margin:0">Turnos de las mesas</h2>
   <div class="seg h-days-seg" role="group" aria-label="Día">${[0,1,2,3,4,5,6].map(w=>`<button data-action="h-day" data-w="${w}" aria-pressed="${w===wd}">${DIAS_C[w]}</button>`).join('')}</div>
-  <p class="small" style="margin:0"><b>${DIAS[wd]}</b> · ${(H[wd]||[]).length?`abierto ${esc(rgTxt(H[wd]))} · <b>${nOk}</b> ${plural(nOk,'turno reservable','turnos reservables')}`:'cerrado: no se puede reservar'}. Toca una mesa para cambiar sus turnos.</p>
+  <p class="small" style="margin:0"><b>${DIAS[wd]}</b> · ${(H[wd]||[]).length?`abierto ${esc(rgTxt(H[wd]))} · <b>${nOk}</b> ${plural(nOk,'turno reservable','turnos reservables')}`:'cerrado: no se puede reservar'}.${isAdmin()?' Arrastra un turno para moverlo, estira sus bordes para cambiar la duración, o toca una mesa para agregar o quitar turnos.':' Toca una mesa para ver sus turnos.'}</p>
   ${hBlocks(wd)}
   <div class="h-leg small"><span><i class="h-b ok"></i>se puede reservar</span><span><i class="h-b off"></i>fuera del horario este día</span><span><i class="h-open-l"></i>restaurante abierto</span></div></div>
  ${ed?`<div class="card stack"><h2 style="margin:0">Crear los turnos de todas las mesas</h2><p class="small muted" style="margin:0">Como en la hoja de horarios: cada mesa empieza unos minutos después de la anterior (adentro 1 → 6, terraza 23 → 29) y rota cada turno.</p>
@@ -1531,8 +1582,8 @@ function hClick(a,b){
   case 'h-sp-add':{const dt=$('#spD').value,k=$('#spK').value,A=$('#spA').value,B2=$('#spB').value,n=$('#spN').value.trim();
    if(!dt){toast('Elige el día');return true}if(k==='h'&&(!A||!B2||toMin(B2)<=toMin(A))){toast('La hora de cierre tiene que ser después de la de apertura');return true}
    S.settings.special=(S.settings.special||[]).filter(x=>x.date!==dt);S.settings.special.push({date:dt,closed:k==='c',ranges:k==='c'?[]:[[A,B2]],note:n});hSave('Día especial agregado');return true}
-  case 'h-gen-all':{if(!b.dataset.ok){b.dataset.ok='1';b.textContent='¿Seguro? Toca otra vez';return true}const off=genOffsets();BOOKT().forEach(t=>t.slots=genSlots(off[t.id]));hSave('Turnos creados para todas las mesas');return true}
-  case 'h-gen-one':{const t=TB(id);t.slots=genSlots(genOffsets()[id]||0);hSave(`Turnos de la mesa ${t.label} creados`);if($('#overlay').innerHTML)tableHModal(id);return true}
+  case 'h-gen-all':{if(!b.dataset.ok){b.dataset.ok='1';b.textContent='¿Seguro? Toca otra vez';return true}const off=genOffsets();BOOKT().forEach(t=>{t.slots=genSlots(off[t.id]);t.durs={}});hSave('Turnos creados para todas las mesas');return true}
+  case 'h-gen-one':{const t=TB(id);t.slots=genSlots(genOffsets()[id]||0);t.durs={};hSave(`Turnos de la mesa ${t.label} creados`);if($('#overlay').innerHTML)tableHModal(id);return true}
   case 'h-table':tableHModal(id);return true;
   case 'h-rm-slot':{const t=TB(id);t.slots=SL(t).filter(h=>h!==b.dataset.t);hSave(`Turno de las ${b.dataset.t} quitado`);tableHModal(id);return true}
   case 'h-add-slot':{const t=TB(id),v=$('#hsNew').value;if(!v){toast('Elige una hora');return true}if(SL(t).includes(v)){toast('Ese turno ya existe');return true}t.slots=[...SL(t),v].sort();hSave(`Turno de las ${v} agregado`);tableHModal(id);return true}

@@ -438,4 +438,14 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
  .rb-view{margin-left:0}
 }
 .r-sum{margin:-4px 0 6px;font-weight:600;color:var(--ink)}
+
+/* Turnos: arrastrar y estirar */
+.h-b.dd{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;padding-left:0}
+.h-b.dd .h-bt{padding-left:8px;pointer-events:none;overflow:hidden;text-overflow:clip;font-weight:800}
+.h-b.dd.dragging{cursor:grabbing;z-index:3;box-shadow:0 0 0 2px var(--accent),0 4px 14px rgba(0,0,0,.35);overflow:visible}
+.h-hd{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;z-index:2}
+.h-hd.l{left:0}.h-hd.r{right:0}
+.h-hd::after{content:"";position:absolute;top:25%;bottom:25%;left:4px;width:2px;border-radius:2px;background:rgba(255,255,255,.55);opacity:0;transition:opacity .15s}
+.h-b.dd:hover .h-hd::after,.h-b.dragging .h-hd::after{opacity:1}
+@media (pointer:coarse){.h-hd{width:14px}.h-hd::after{opacity:.8}}
 </style>
