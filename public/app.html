@@ -212,6 +212,28 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .slider{display:flex;align-items:center;gap:10px;flex:1;min-width:220px}
 .slider input{flex:1;accent-color:var(--accent)}
 .slider output{font-family:var(--f-display);font-size:1.3rem;font-weight:700;min-width:62px}
+.dk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dk-i{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface-2);min-width:0}
+.dk-i span{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.dk-i b{display:block;font-family:var(--f-display);font-size:1.7rem;line-height:1.15;margin-top:4px}
+.dk-i small{display:block;color:var(--muted);font-size:.78rem}
+.dk-bar{display:block;height:5px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}.dk-bar>i{display:block;height:100%;background:var(--accent)}
+.dk-2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin-top:16px}.dk-2 h3{margin:0 0 8px}
+@media (max-width:700px){.dk{grid-template-columns:1fr 1fr}.dk-i:last-child{grid-column:1/-1}.dk-2{grid-template-columns:1fr}}
+.dl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.dl-svc{margin:18px 0 8px;display:flex;gap:8px;align-items:baseline}
+.dl{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.dl-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto 9.5em;gap:12px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);border-left:3px solid var(--sc,transparent)}
+.dl-row:first-child{border-top:0}
+.dl-t{font-family:var(--f-display);font-weight:700;font-size:1rem}
+.dl-who{min-width:0}.dl-who a{color:inherit;font-weight:700;text-decoration:none}.dl-who a:hover{text-decoration:underline}.dl-who small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl-mesa{white-space:nowrap;font-size:.85rem}
+.dl-free{padding:3px 9px;border-radius:99px;border:1px dashed var(--accent);color:var(--accent);font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.dl-free.armed{background:var(--accent);color:#111}
+.dl-st{width:100%;font-weight:700;color:var(--sc,var(--ink))}
+.dl-row.st-confirmada{--sc:var(--res)}.dl-row.st-pendiente{--sc:var(--warn)}.dl-row.st-llego{--sc:var(--occ)}.dl-row.st-terminada{--sc:var(--muted)}.dl-row.st-no-show,.dl-row.st-cancelada{--sc:var(--muted)}
+.dl-row.is-off .dl-t,.dl-row.is-off .dl-who{opacity:.55}.dl-row.is-off .dl-who a{text-decoration:line-through}
+@media (max-width:600px){.dl-row{grid-template-columns:48px minmax(0,1fr) auto;row-gap:6px}.dl-st{grid-column:2/4}}
 .queue{display:flex;flex-direction:column;gap:8px}
 .qi{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);cursor:grab}
 .qi.armed{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
@@ -959,21 +981,21 @@ function autoPlace(){
 }
 
 /* ---------- Router ---------- */
-const ROUTES=[['hoy','Hoy','today'],['plano','Plano','plan'],['reservaciones','Reservaciones','resa'],['whatsapp','WhatsApp','wa'],['contactos','Contactos','contacts'],['sitio','Sitio web','web'],['horarios','Horarios','clock'],['diseno','Diseño del plano','plan'],['recordatorios','Recordatorios','relances'],['equipo','Equipo','team'],['ajustes','Ajustes','reglages']];
+const ROUTES=[['plano','Plano','plan'],['reservaciones','Reservaciones','resa'],['whatsapp','WhatsApp','wa'],['contactos','Contactos','contacts'],['sitio','Sitio web','web'],['horarios','Horarios','clock'],['diseno','Diseño del plano','plan'],['recordatorios','Recordatorios','relances'],['equipo','Equipo','team'],['ajustes','Ajustes','reglages']];
 /* Menú en dos bloques: el día a día arriba, la configuración abajo. */
-const NAVG={hoy:'Operación',horarios:'Configuración'};
+const NAVG={plano:'Operación',horarios:'Configuración'};
 /* Día que muestra el plano (0 = hoy). En el resto de la app, «hoy». */
 const PD=()=>route()==='plano'?(U.pDay||0):0;
-function route(){const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'hoy'}
+function route(){const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'plano'}
 function renderNav(){
  const cur=route();
  const pending=S.reservations.filter(r=>r.day===0&&r.status==='pendiente').length;
  const calls=S.callQueue.filter(q=>!q.done).length;
- const MAIN=['hoy','plano','reservaciones','contactos'],SHORT={reservaciones:'Reservas'},more=!MAIN.includes(cur);
+ const MAIN=['plano','reservaciones','contactos','whatsapp'],SHORT={reservaciones:'Reservas'},more=!MAIN.includes(cur);
  $('#tabbar').innerHTML=ROUTES.filter(r=>MAIN.includes(r[0])).map(([id,l,ic])=>`<a href="#${id}" ${id===cur?'aria-current="page"':''}>${I[ic]}<span>${SHORT[id]||l}</span>${id==='reservaciones'&&pending?`<span class="count">${pending}</span>`:''}</a>`).join('')+
   `<button type="button" data-action="more" ${more?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>${more?esc(ROUTES.find(r=>r[0]===cur)[1]):'Más'}</span>${calls+(WAI&&WAI.newChats||0)?`<span class="count">${calls+(WAI&&WAI.newChats||0)}</span>`:''}</button>`;
  const ar=U.armed&&cur==='plano'&&S.reservations.find(x=>x.id===U.armed);
- const fab=['hoy','plano','reservaciones','contactos'].includes(cur)&&!U.edit&&!ar;
+ const fab=['plano','reservaciones','contactos'].includes(cur)&&!U.edit&&!ar;
  $('#fab').innerHTML=fab?`<button class="fab" data-action="new-resa" ${cur==='plano'&&PD()?`data-date="${dayToISO(PD())}"`:''} aria-label="Nueva reservación">${I.plus}<span>Reservar</span></button>`:'';
  $('#armbar').innerHTML=ar?`<div class="armbar" role="status"><span>Toca una mesa para ${esc(fullName(C(ar.contactId)))} · ${ar.covers} p.</span><button class="btn sm" data-action="disarm">Cancelar</button></div>`:'';
  $('#nav').innerHTML=ROUTES.map(([id,l,ic])=>`${NAVG[id]?`<div class="nav-g">${NAVG[id]}</div>`:''}<a href="#${id}" ${id===cur?'aria-current="page"':''}>${I[ic]}<span class="t">${l}</span>${id==='reservaciones'&&pending?`<span class="count">${pending}</span>`:''}${id==='recordatorios'&&calls?`<span class="count">${calls}</span>`:''}${id==='whatsapp'&&WAI&&WAI.newChats?`<span class="count">${WAI.newChats}</span>`:''}</a>`).join('');
@@ -1101,14 +1123,23 @@ function turnosHtml(){
   </div>`}).join('');
 }
 function queueHtml(list){
- const rs=S.reservations.filter(r=>r.day===PD()&&svcOf(r)===U.service);const act=rs.filter(r=>!INACTIVE.includes(r.status));
- return `<div class="row" style="justify-content:space-between"><h2 style="margin:0">Por asignar</h2>${list.length?`<button class="btn sm" data-action="auto-place">${I.magic} Asignar auto</button>`:''}</div>
- <p class="small muted">${list.length?'Arrastra a una mesa, o toca una reservación y luego una mesa.':'Todas las reservaciones de este servicio tienen mesa.'}</p>
- <div class="queue">${list.map(r=>{const c=C(r.contactId);return `<div class="qi ${U.armed===r.id?'armed':''}" draggable="true" data-resa="${r.id}" role="button" tabindex="0"><span class="t tnum">${r.time}</span><div style="min-width:0"><b>${esc(fullName(c))}</b><div class="small muted">${esc(r.note||r.source)}</div></div><span class="c tnum">${r.covers} p.</span></div>`}).join('')}</div>
- <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
- <h3>Este servicio</h3>
- <div class="panel-list small" style="margin-top:6px"><div class="it"><span>Reservaciones</span><b class="tnum">${act.length}</b></div><div class="it"><span>Personas</span><b class="tnum">${act.reduce((a,r)=>a+r.covers,0)}</b></div><div class="it"><span>Cancelaciones y no-show</span><b class="tnum">${rs.length-act.length}</b></div></div>
- <button class="btn primary" style="margin-top:14px;width:100%;justify-content:center" data-action="new-resa">${I.plus} Nueva reservación</button>`;
+ const rs=S.reservations.filter(r=>r.day===PD()).sort((a,b)=>a.time.localeCompare(b.time)),act=rs.filter(r=>!INACTIVE.includes(r.status)),pers=act.reduce((a,r)=>a+(+r.covers||0),0);
+ const row=r=>{const c=C(r.contactId),tb=r.tableId&&TB(r.tableId),off=INACTIVE.includes(r.status),kb=kbTxt(r);
+  const mesa=tb?`<span class="dl-mesa">Mesa <b>${esc(tb.label)}</b></span>`:off?'<span class="dl-mesa muted">—</span>':`<span class="qi dl-free ${U.armed===r.id?'armed':''}" draggable="true" data-resa="${r.id}" role="button" tabindex="0" title="Toca y luego toca una mesa">Sin mesa</span>`;
+  return `<div class="dl-row st-${r.status==='llegó'?'llego':r.status} ${off?'is-off':''}"><span class="dl-t tnum">${r.time}</span>
+  <div class="dl-who"><a href="#" data-action="open-contact" data-id="${c.id}">${esc(fullName(c))}</a><small>${r.covers} ${plural(+r.covers,'persona','personas')}${kb?' · '+kb:''}${r.note?' · '+esc(r.note):''}</small></div>
+  ${mesa}<select class="dl-st" data-action="set-status" data-id="${r.id}" aria-label="Estado de ${esc(fullName(c))}">${STATUSES.map(x=>`<option ${x===r.status?'selected':''}>${x}</option>`).join('')}</select></div>`};
+ const grp=['comida','cena'].map(v=>[v,rs.filter(r=>svcOf(r)===v)]).filter(g=>g[1].length);
+ const seats=ACT().reduce((a,t)=>a+t.seats,0)||1,sv=act.filter(r=>svcOf(r)===U.service),svP=sv.reduce((a,r)=>a+(+r.covers||0),0),pend=act.filter(r=>r.status==='pendiente').length,occ=Math.round(svP/seats*100);
+ const alerts=[];act.forEach(r=>{const c=C(r.contactId),m=r.tableId?'mesa '+TL(r.tableId):'sin mesa';if(c.tags.includes('Alergia')||/alergia/i.test(r.note||''))alerts.push(['occ',`Alergia · ${fullName(c)} a las ${r.time} (${m}): ${r.note||c.notes||''}`]);if(/cumple/i.test(r.note||''))alerts.push(['res',`Cumpleaños · ${fullName(c)} a las ${r.time} (${m})`]);if(c.tags.includes('VIP'))alerts.push(['warn',`Cliente VIP · ${fullName(c)} a las ${r.time}`])});
+ if(list.length)alerts.unshift(['warn',`${list.length} ${plural(list.length,'reservación','reservaciones')} sin mesa en la ${U.service}`]);
+ const h0=U.service==='cena'?17:13,h1=U.service==='cena'?22:16,hrs=[];for(let h=h0;h<=h1;h++)hrs.push(h);
+ const per=hrs.map(h=>sv.filter(r=>Math.floor(toMin(r.time)/60)===h).reduce((a,r)=>a+(+r.covers||0),0)),mx=Math.max(...per,1);
+ const ins=`<div class="dk"><div class="dk-i"><span>Reservaciones</span><b class="tnum">${act.length}</b><small>${pend?pend+' '+plural(pend,'pendiente','pendientes')+' de confirmar':'todas confirmadas'}</small></div><div class="dk-i"><span>Personas</span><b class="tnum">${pers}</b><small>en el día</small></div><div class="dk-i"><span>Ocupación ${U.service}</span><b class="tnum">${occ} %</b><small>${svP} de ${seats} lugares</small><i class="dk-bar"><i style="width:${Math.min(100,occ)}%"></i></i></div></div>
+ <div class="dk-2"><div><h3>Para tener en cuenta</h3><div class="panel-list small">${alerts.map(a=>`<div class="it"><span>${esc(a[1])}</span><span class="pill p-${a[0]}"></span></div>`).join('')||'<p class="small muted">Nada especial: sin alergias, cumpleaños ni reservaciones sin mesa.</p>'}</div></div>
+ <div><h3>Personas por hora · ${U.service}</h3><div class="bars" style="height:110px">${hrs.map((h,i)=>`<div class="b"><em class="tnum">${per[i]||''}</em><i style="height:${per[i]/mx*100}%"></i><span>${h} h</span></div>`).join('')}</div></div></div>`;
+ return ins+`<div class="dl-head" style="margin-top:20px"><div><h2 style="margin:0">Reservaciones del día</h2><p class="small muted" style="margin:2px 0 0">${act.length} ${plural(act.length,'reservación','reservaciones')} · ${pers} ${plural(pers,'persona','personas')}${rs.length-act.length?` · ${rs.length-act.length} ${plural(rs.length-act.length,'cancelada o no-show','canceladas o no-show')}`:''}</p></div>${list.length?`<button class="btn sm" data-action="auto-place">${I.magic} Asignar mesas (${list.length})</button>`:''}</div>
+ ${rs.length?grp.map(([v,L])=>`<h3 class="dl-svc">${v==='comida'?'Comida':'Cena'} <span class="muted small">${L.length}</span></h3><div class="dl">${L.map(row).join('')}</div>`).join(''):'<p class="muted" style="margin:14px 0 4px">Sin reservaciones este día.</p>'}`;
 }
 const numSort=(a,b)=>(parseInt(a.label)-parseInt(b.label))||a.label.localeCompare(b.label);
 function tableList(){
@@ -2069,7 +2100,7 @@ document.addEventListener('click',e=>{
   case 'del-dish':{if(!b.dataset.ok){b.dataset.ok='1';b.textContent='¿Seguro? Toca otra vez para eliminar';return}const m=curMenu(),it=m.cats[b.dataset.c].items.splice(+b.dataset.i,1)[0];save();closeOverlay();toast(`«${it.n.es}» eliminado del menú`);render();break}
   case 'mtab':U.menuTab=b.dataset.v;render();break;
   case 'stab':U.siteTab=b.dataset.v;render();break;
-  case 'more':{const calls=S.callQueue.filter(q=>!q.done).length;openModal(`<div class="row"><h2>Más</h2>${X}</div><div class="sheet-list">${ROUTES.filter(r=>!['hoy','plano','reservaciones','contactos'].includes(r[0])).map(([rid,l,ic],i,A)=>`${i===0?'<div class="nav-g">Operación</div>':rid==='horarios'?'<div class="nav-g">Configuración</div>':''}<a href="#${rid}" data-action="go" data-v="${rid}">${I[ic]}${l}${rid==='recordatorios'&&calls?`<span class="count">${calls}</span>`:''}</a>`).join('')}<button type="button" data-action="logout">Cerrar sesión</button></div><p class="small muted">Sesión: ${esc(ME?ME.name+' · '+ME.role:'')}</p>`);break}
+  case 'more':{const calls=S.callQueue.filter(q=>!q.done).length;openModal(`<div class="row"><h2>Más</h2>${X}</div><div class="sheet-list">${ROUTES.filter(r=>!['plano','reservaciones','contactos','whatsapp','contactos'].includes(r[0])).map(([rid,l,ic],i,A)=>`${i===0?'<div class="nav-g">Operación</div>':rid==='horarios'?'<div class="nav-g">Configuración</div>':''}<a href="#${rid}" data-action="go" data-v="${rid}">${I[ic]}${l}${rid==='recordatorios'&&calls?`<span class="count">${calls}</span>`:''}</a>`).join('')}<button type="button" data-action="logout">Cerrar sesión</button></div><p class="small muted">Sesión: ${esc(ME?ME.name+' · '+ME.role:'')}</p>`);break}
   case 'go':closeOverlay();location.hash=b.dataset.v;break;
   case 'disarm':U.armed=null;render();break;
   case 'to-preview':document.querySelector('.site-prev')?.scrollIntoView({behavior:'smooth',block:'start'});break;
