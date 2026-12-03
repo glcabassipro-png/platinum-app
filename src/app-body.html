@@ -398,6 +398,7 @@ const TB=id=>S.tables.find(t=>t.id===id);
 const HIST=id=>S.reservations.filter(r=>r.tableId===id||r.prevTable===id).length;
 const offTbl=r=>{const t=r.tableId&&TB(r.tableId);return t&&!t.active?`<option value="${t.id}" selected disabled>${esc(t.label)} (desactivada)</option>`:''};
 const tblCell=r=>{const t=r.tableId&&TB(r.tableId);return t?`<b>${esc(t.label)}</b>${t.active?'':' <span class="pill" style="font-size:.7rem">desactivada</span>'}`:'<span class="muted">—</span>'};
+const kbTxt=r=>[r.kids?r.kids+' '+plural(+r.kids,'niño','niños'):'',r.babies?r.babies+' '+plural(+r.babies,'bebé','bebés'):''].filter(Boolean).join(' · ');
 function svcOf(r){return toMin(r.time)<toMin('17:00')?'comida':'cena'}
 function tableState(t){
  const rs=S.reservations.filter(r=>r.day===PD()&&r.tableId===t.id&&!INACTIVE.includes(r.status)&&svcOf(r)===U.service);
@@ -642,7 +643,7 @@ function tablePanel(t){
  const label={free:['free','Libre'],res:['res','Reservada'],late:['warn','Con retraso'],occ:['occ','Ocupada']}[s.s];
  return `<div class="row"><h2 style="margin:0">Mesa ${esc(t.label)}</h2><span class="pill p-${label[0]}">${label[1]}</span><button class="xbtn" data-action="close-table" aria-label="Cerrar">×</button></div>
  <div class="small muted">${t.zone} · ${t.min} a ${t.seats} personas${t.bench?' · junto al sillón':''}${t.walkin?' · solo sin reservación, no se reserva en línea':''}</div>
- ${s.r?(()=>{const c=C(s.r.contactId);return `<div class="notice"><b>${esc(fullName(c))}</b> · ${s.r.covers} pers. · ${s.r.time}<br>${c.tags.map(tagHtml).join(' ')} ${s.r.note?`<div style="margin-top:4px">${esc(s.r.note)}</div>`:''}<div class="small muted" style="margin-top:4px">${esc(c.phone)}</div></div>
+ ${s.r?(()=>{const c=C(s.r.contactId);return `<div class="notice"><b>${esc(fullName(c))}</b> · ${s.r.covers} pers.${kbTxt(s.r)?' ('+kbTxt(s.r)+')':''} · ${s.r.time}<br>${c.tags.map(tagHtml).join(' ')} ${s.r.note?`<div style="margin-top:4px">${esc(s.r.note)}</div>`:''}<div class="small muted" style="margin-top:4px">${esc(c.phone)}</div></div>
   <div class="row">${s.s!=='occ'?`<button class="btn primary sm" data-action="arrive" data-id="${s.r.id}">Cliente llegó</button>`:`<button class="btn primary sm" data-action="finish" data-id="${s.r.id}">Liberar la mesa</button>`}
   <button class="btn sm" data-action="open-contact" data-id="${c.id}">Ficha del cliente</button>
   <button class="btn sm" data-action="move-start" data-id="${s.r.id}" title="Pasar este grupo a una mesa libre">Cambiar de mesa</button>
@@ -651,7 +652,7 @@ function tablePanel(t){
   <button class="btn sm ghost danger" data-action="res-cancel" data-id="${s.r.id}">Cancelar reservación</button></div>`})():''}
  ${(()=>{const mr=U.move&&rs.find(r=>r.id===U.move);return mr?movePick(mr,t):''})()}
  ${(()=>{const sr=U.swap&&rs.find(r=>r.id===U.swap);return sr?swapPick(sr,t):''})()}
- ${s.s==='free'&&U.walkinFor===t.id?`<div class="walkin-pick"><b>¿Cuántas personas?</b><div class="nums">${Array.from({length:t.seats},(_,i)=>i+1).map(n=>`<button class="btn ${n>=t.min?'':'dim'}" data-action="walkin-go" data-n="${n}">${n}</button>`).join('')}</div><button class="btn sm ghost" data-action="walkin-cancel">Cancelar</button></div>`:s.s==='free'&&PD()!==0?(t.walkin?'':`<div class="row"><button class="btn primary sm" data-action="new-resa" data-table="${t.id}" data-date="${dayToISO(PD())}">${I.plus} Reservar esta mesa</button></div>`):s.s==='free'?(t.walkin?`<div class="row"><button class="btn primary sm" data-action="walkin">Cliente sin reservación</button></div>`:`<div class="row"><button class="btn primary sm" data-action="new-resa" data-table="${t.id}">${I.plus} Reservar esta mesa</button><button class="btn sm" data-action="walkin">Cliente sin reservación</button></div>`):''}
+ ${s.s==='free'&&U.walkinFor===t.id?`<div class="walkin-pick"><div class="wk-kb small">${[['wkK','Niños'],['wkB','Bebés']].map(([k,l])=>`<span>${l}</span><button class="btn sm" data-action="wkkb" data-k="${k}" data-d="-1" ${U[k]?'':'disabled'} aria-label="Menos ${l}">−</button><b class="tnum">${U[k]||0}</b><button class="btn sm" data-action="wkkb" data-k="${k}" data-d="1" aria-label="Más ${l}">+</button>`).join('<i></i>')}</div><b>¿Cuántas personas en total?${U.wkK?` <span class="muted small">(incluye ${U.wkK} ${plural(U.wkK,'niño','niños')})</span>`:''}</b><div class="nums">${Array.from({length:t.seats},(_,i)=>i+1).map(n=>`<button class="btn ${n>=t.min?'':'dim'}" data-action="walkin-go" data-n="${n}">${n}</button>`).join('')}</div><button class="btn sm ghost" data-action="walkin-cancel">Cancelar</button></div>`:s.s==='free'&&PD()!==0?(t.walkin?'':`<div class="row"><button class="btn primary sm" data-action="new-resa" data-table="${t.id}" data-date="${dayToISO(PD())}">${I.plus} Reservar esta mesa</button></div>`):s.s==='free'?(t.walkin?`<div class="row"><button class="btn primary sm" data-action="walkin">Cliente sin reservación</button></div>`:`<div class="row"><button class="btn primary sm" data-action="new-resa" data-table="${t.id}">${I.plus} Reservar esta mesa</button><button class="btn sm" data-action="walkin">Cliente sin reservación</button></div>`):''}
  ${SL(t).length?`<h3 style="margin-top:6px">Turnos de hoy</h3>
  <div class="panel-list small">${[...SL(t).map(h=>({h,r:rs.find(r=>r.time===h&&!INACTIVE.includes(r.status))})),...rs.filter(r=>!SL(t).includes(r.time)||INACTIVE.includes(r.status)).map(r=>({h:r.time,r}))].sort((a,b)=>a.h.localeCompare(b.h)).map(({h,r})=>r?`<div class="it"><span class="tnum"><b>${h}</b> ${esc(fullName(C(r.contactId)))} · ${r.covers}p</span><span class="row" style="gap:6px">${statusPill(r.status)}${[...INACTIVE,'terminada'].includes(r.status)||(s.r&&s.r.id===r.id)?'':`<button class="btn sm ghost" data-action="move-start" data-id="${r.id}">Mover</button>`}</span></div>`:`<div class="it ${toMin(h)+dur({})<=U.now?'slot-past':''}"><span class="tnum"><b>${h}</b> <span class="muted">Libre</span></span>${toMin(h)+dur({})<=U.now?'':`<button class="btn sm" data-action="new-resa" data-table="${t.id}" data-time="${h}">Reservar</button>`}</div>`).join('')}</div>`:''}
  ${SL(t).length?'':`<h3 style="margin-top:6px">Reservaciones de ${U.service==='cena'?'la cena':'la comida'}</h3>
@@ -703,7 +704,7 @@ function weekGrid(days){
   return `<section class="wk-day ${d===0?'is-today':''} ${d<0?'is-past':''} ${closed?'is-closed':''}">
    <button class="wk-h" data-action="wk-day" data-v="${d}" title="Ver este día en lista"><span class="wk-dn">${esc(f(d,{weekday:'short'}).replace('.',''))}</span><b class="wk-dd">${f(d,{day:'numeric'})}</b><span class="wk-dm">${esc(f(d,{month:'short'}).replace('.',''))}</span></button>
    <div class="wk-sum small">${closed?`<span class="muted">${sp?'Día especial · ':''}Cerrado</span>`:act.length?`<b>${act.length}</b> ${plural(act.length,'reserva','reservas')} · <b>${pers}</b> pers.`:'<span class="muted">Sin reservas</span>'}</div>
-   <div class="wk-list">${rs.map(r=>{const c=C(r.contactId);return `<button class="wk-r st-${esc(r.status.replace(/[^a-z]/gi,''))}" data-action="open-contact" data-id="${c.id}" title="${esc(fullName(c))} · ${r.status}"><span class="tnum wk-t">${r.time}</span><span class="wk-m tnum">${r.covers} p.${r.tableId?' · mesa '+esc(TL(r.tableId)):''}</span><span class="wk-n">${esc(fullName(c))}</span></button>`}).join('')}</div>
+   <div class="wk-list">${rs.map(r=>{const c=C(r.contactId);return `<button class="wk-r st-${esc(r.status.replace(/[^a-z]/gi,''))}" data-action="open-contact" data-id="${c.id}" title="${esc(fullName(c))} · ${r.status}"><span class="tnum wk-t">${r.time}</span><span class="wk-m tnum">${r.covers} p.${r.kids||r.babies?' 👶':''}${r.tableId?' · mesa '+esc(TL(r.tableId)):''}</span><span class="wk-n">${esc(fullName(c))}</span></button>`}).join('')}</div>
    ${d>=0&&d<=R_MAX&&!closed?`<button class="btn sm ghost wk-add" data-action="new-resa" data-date="${iso}">${I.plus} Reservar</button>`:''}
   </section>`}).join('')}</div>`}
 /* ---------- Lista de espera (walk-in y mensajes) ----------
@@ -758,7 +759,7 @@ function seatW(w,tableId){
  S.reservations.push(r);Object.assign(w,{status:'sentado',tableId:t.id,seatedAt:Date.now(),resId:r.id});U.armedW=null;save();
  toast(`${w.name||'Grupo'} en la mesa ${t.label} (esperó ${wMin(w)} min)`);return true}
 const resTable=list=>`<div class="tablewrap stackable resa-cards"><table class="list"><thead><tr><th>Hora</th><th>Cliente</th><th>Pers.</th><th>Mesa</th><th>WhatsApp</th><th>Estado</th></tr></thead><tbody>
-  ${list.map(r=>{const c=C(r.contactId);return `<tr><td class="tnum"><b>${r.time}</b></td><td class="grow"><a href="#" data-action="open-contact" data-id="${c.id}" style="color:inherit;font-weight:700">${esc(fullName(c))}</a> ${c.tags.map(tagHtml).join(' ')}${r.note?`<div class="small muted">${esc(r.note)}</div>`:''}</td><td class="tnum" data-l="Pers.">${r.covers}</td>
+  ${list.map(r=>{const c=C(r.contactId);return `<tr><td class="tnum"><b>${r.time}</b></td><td class="grow"><a href="#" data-action="open-contact" data-id="${c.id}" style="color:inherit;font-weight:700">${esc(fullName(c))}</a> ${c.tags.map(tagHtml).join(' ')}${r.note?`<div class="small muted">${esc(r.note)}</div>`:''}</td><td class="tnum" data-l="Pers.">${r.covers}${kbTxt(r)?`<div class="small muted">${kbTxt(r)}</div>`:''}</td>
    <td data-l="Mesa">${r.day<0?tblCell(r):`<select data-action="set-table" data-id="${r.id}" aria-label="Mesa"><option value="">—</option>${offTbl(r)}${ACT().map(t=>`<option value="${t.id}" ${t.id===r.tableId?'selected':''} ${t.seats<r.covers||t.min>r.covers?'disabled':''}>${esc(t.label)}</option>`).join('')}</select>${r.prevTable?`<div class="small muted">Antes: mesa ${esc(TL(r.prevTable))} (desactivada)</div>`:''}`}</td>
    <td data-l="WhatsApp">${waBtn(r)}</td>
    <td data-l="Estado">${r.day<0?`<span class="small">${esc(r.status)}</span>`:`<select data-action="set-status" data-id="${r.id}" aria-label="Estado">${STATUSES.map(s=>`<option ${s===r.status?'selected':''}>${s}</option>`).join('')}</select>`}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">Sin reservaciones.</td></tr>'}
@@ -1188,36 +1189,107 @@ function openDrawer(html){$('#overlay').innerHTML=`<div class="scrim drawer-scri
 function closeOverlay(){$('#overlay').innerHTML='';if(PENDING)setTimeout(softRender,0)}
 const X='<button class="xbtn" data-action="close" aria-label="Cerrar">×</button>';
 
-function resaModal(tableId,time){
- openModal(`<div class="row"><h2>Nueva reservación</h2>${X}</div>
- <label class="field" for="nrC"><span>Cliente</span><select id="nrC"><option value="">Cliente nuevo…</option>${S.contacts.map(c=>`<option value="${c.id}">${esc(fullName(c))} · ${esc(c.phone)}</option>`).join('')}</select></label>
- <div class="grid g2" id="nrNew"><label class="field" for="nrN"><span>Nombre y apellido</span><input type="text" id="nrN" placeholder="Ej. María López" autocomplete="off"></label><label class="field" for="nrP"><span>Teléfono (WhatsApp)</span><input type="tel" id="nrP" placeholder="+52 …"></label></div>
- <div class="grid g2"><label class="field" for="nrD"><span>Día</span><input type="date" id="nrD" value="${isoToday()}" min="${isoToday()}" max="${dayToISO(366)}"></label>
-  <label class="field" for="nrK"><span>Personas</span><input type="number" id="nrK" value="${tableId?Math.max(2,TB(tableId).min):2}" min="1" max="20" inputmode="numeric"></label></div>
- <div class="grid g2"><label class="field" for="nrT"><span>Turno</span><select id="nrT"></select></label>
-  <label class="field" for="nrTb"><span>Mesa</span><select id="nrTb"></select></label></div>
- <div class="small muted" id="nrInfo" style="margin-top:-4px"></div>
- <label class="field" for="nrNote"><span>Nota</span><input type="text" id="nrNote" placeholder="Alergia, cumpleaños, silla para bebé…"></label>
- <div class="notice small">Después, en Reservaciones, toca <b>Confirmación</b> para enviarle el mensaje por WhatsApp con un toque.</div>
- <div class="row" style="justify-content:flex-end"><button class="btn" data-action="close">Cancelar</button><button class="btn primary" data-action="create-resa">Crear la reservación</button></div>`);
- $('#nrC').addEventListener('change',e=>{$('#nrNew').hidden=!!e.target.value});
- const st={time:time||'',table:tableId||'auto'};
- const refresh=()=>{
-  const iso=$('#nrD').value||isoToday(),day=isoToDay(iso),k=Math.max(1,+$('#nrK').value||1);
-  {const ft=st.table&&st.table!=='auto'&&TB(st.table);if(ft&&(ft.seats<k||ft.min>k))st.table='auto'}
-  const opts=allSlots().map(h=>{const fr=freeTables(day,h,k);const past=day===0&&toMin(h)+15<U.now,shut=!openAt(iso,h);const ok=!past&&!shut&&(st.table&&st.table!=='auto'?fr.some(t=>t.id===st.table):fr.length>0);return{h,n:fr.length,ok,past,shut}});
-  if(!opts.some(o=>o.h===st.time&&o.ok))st.time=(opts.find(o=>o.ok)||{}).h||'';
-  $('#nrT').innerHTML=opts.length?opts.map(o=>`<option value="${o.h}" ${o.h===st.time?'selected':''} ${o.ok?'':'disabled'}>${o.h} · ${o.past?'ya pasó':o.shut?'fuera del horario':o.n?o.n+' '+plural(o.n,'mesa libre','mesas libres'):'completo'}</option>`).join(''):'<option value="">Sin turnos</option>';
-  const fr=st.time?freeTables(day,st.time,k):[];
-  if(st.table!=='auto'&&st.table!==''&&!fr.some(t=>t.id===st.table))st.table='auto';
-  $('#nrTb').innerHTML=`<option value="auto" ${st.table==='auto'?'selected':''}>La mejor libre (automático)</option><option value="" ${st.table===''?'selected':''}>Elegir después</option>`+fr.map(t=>`<option value="${t.id}" ${t.id===st.table?'selected':''}>Mesa ${esc(t.label)} · ${t.zone==='Terraza'?'afuera':'adentro'} · ${t.min}-${t.seats}p</option>`).join('');
-  const best=st.table==='auto'?fr[0]:TB(st.table);
-  $('#nrInfo').textContent=!st.time&&!rangesOn(iso).length?'El restaurante está cerrado ese día (ver Horarios).':!st.time?'No hay mesa libre para '+k+' '+plural(k,'persona','personas')+' este día.':best&&st.table!==''?`Mesa ${best.label} de ${st.time} a ${fmt(toMin(st.time)+dur({}))}.`:'';
- };
- $('#nrD').addEventListener('change',refresh);$('#nrK').addEventListener('input',refresh);
- $('#nrT').addEventListener('change',e=>{st.time=e.target.value;refresh()});
- $('#nrTb').addEventListener('change',e=>{st.table=e.target.value;refresh()});
- refresh();
+/* ---------- Nueva reservación en 5 pasos: Personas → Día → Hora y mesa → Cliente → Confirmar ----------
+   covers = adultos + niños (los bebés no ocupan lugar). Se usa en todo lugar donde se crea una reservación. */
+let WZ=null;
+const WZ_STEPS=['Personas','Día','Hora y mesa','Cliente','Confirmar'];
+function resaModal(tableId,time,o={}){
+ const t0=tableId&&TB(tableId);
+ WZ={step:0,adults:t0?Math.max(2,t0.min):2,kids:0,babies:0,iso:o.date||isoToday(),mo:0,time:time||'',table:tableId||'auto',contact:o.contact||'',q:'',newN:'',newP:'',note:'',fixedTable:!!tableId};
+ {const [y,m]=WZ.iso.split('-').map(Number),[y0,m0]=isoToday().split('-').map(Number);WZ.mo=Math.max(0,(y-y0)*12+(m-m0))}
+ openModal(`<div id="wz" class="wz"></div>`);
+ const box=$('#wz');
+ box.addEventListener('click',wzClick);
+ box.addEventListener('input',e=>{const k=e.target.dataset.wzi;if(!k)return;WZ[k]=e.target.value;if(k==='q'){wzPaint(true)}else wzNavState()});
+ box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();wzNext()}});
+ wzPaint();
+}
+const wzCovers=()=>Math.max(1,WZ.adults+WZ.kids);
+function wzSlots(){const day=isoToDay(WZ.iso),k=wzCovers();
+ return allSlots().map(h=>{const fr=freeTables(day,h,k);const past=day===0&&toMin(h)+15<U.now,shut=!openAt(WZ.iso,h);const ok=!past&&!shut&&(WZ.fixedTable&&WZ.table!=='auto'&&WZ.table!==''?fr.some(t=>t.id===WZ.table):fr.length>0);return{h,fr,ok,past,shut}}).filter(o=>!o.shut)}
+function wzDayOpen(iso){const day=isoToDay(iso);if(day<0||day>366||!rangesOn(iso).length)return false;const k=wzCovers();return allSlots().some(h=>openAt(iso,h)&&!(day===0&&toMin(h)+15<U.now)&&freeTables(day,h,k).length)}
+function wzValid(st){
+ if(st===0)return WZ.adults>=1;
+ if(st===1)return !!WZ.iso&&wzDayOpen(WZ.iso);
+ if(st===2)return !!WZ.time&&wzSlots().some(o=>o.h===WZ.time&&o.ok);
+ if(st===3)return !!WZ.contact||(WZ.newN.trim().length>1);
+ return true}
+function wzNavState(){const n=$('#wzNext');if(n)n.disabled=!wzValid(WZ.step)}
+function wzNext(){if(!wzValid(WZ.step))return;if(WZ.step<4){WZ.step++;wzPaint()}else wzCreate()}
+function wzStepper(k,l,sub,min,max){return `<div class="wz-st"><div><b>${l}</b><small>${sub}</small></div><div class="wz-stc"><button type="button" class="wz-sb" data-wz="n" data-k="${k}" data-d="-1" ${WZ[k]<=min?'disabled':''} aria-label="Menos ${l}">−</button><output class="tnum">${WZ[k]}</output><button type="button" class="wz-sb" data-wz="n" data-k="${k}" data-d="1" ${WZ[k]>=max?'disabled':''} aria-label="Más ${l}">+</button></div></div>`}
+function wzRecap(){const c=WZ.contact&&C(WZ.contact),tb=WZ.table==='auto'?null:WZ.table&&TB(WZ.table);
+ const p=[`${wzCovers()} ${plural(wzCovers(),'persona','personas')}`+(WZ.kids?` (${WZ.kids} ${plural(WZ.kids,'niño','niños')})`:'')+(WZ.babies?` + ${WZ.babies} ${plural(WZ.babies,'bebé','bebés')}`:'')];
+ if(WZ.step>1)p.push(new Date(WZ.iso+'T12:00:00Z').toLocaleDateString('es-MX',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}));
+ if(WZ.step>2&&WZ.time)p.push(WZ.time+(tb?' · mesa '+tb.label:WZ.table===''?' · mesa después':' · mesa automática'));
+ if(WZ.step>3)p.push(c?fullName(c):WZ.newN||'Cliente nuevo');
+ return `<div class="wz-recap">${p.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`}
+function wzPaint(keepFocus){
+ const st=WZ.step,box=$('#wz');if(!box)return;let body='';
+ if(st===0){body=`<h3>¿Cuántas personas?</h3>
+  <div class="wz-quick">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" class="wz-q" data-wz="adults" data-v="${n}" aria-pressed="${WZ.adults===n&&!WZ.kids}">${n}</button>`).join('')}</div>
+  <div class="wz-sts">${wzStepper('adults','Adultos','desde 13 años',1,30)}${wzStepper('kids','Niños','ocupan lugar',0,20)}${wzStepper('babies','Bebés','sin lugar · silla alta',0,10)}</div>
+  <p class="small muted">Mesa para <b>${wzCovers()}</b> ${plural(wzCovers(),'persona','personas')}${WZ.babies?` y ${WZ.babies} ${plural(WZ.babies,'silla alta','sillas altas')}`:''}.</p>`}
+ else if(st===1){const t0=new Date(isoToday()+'T12:00:00Z'),first=new Date(Date.UTC(t0.getUTCFullYear(),t0.getUTCMonth()+WZ.mo,1)),dim=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+  const cells=[...Array(first.getUTCDay())].map(()=>'<span></span>').concat([...Array(dim)].map((_,i)=>{const iso=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),i+1)).toISOString().slice(0,10),d=isoToDay(iso),open=wzDayOpen(iso),closed=d>=0&&d<=366&&!rangesOn(iso).length;
+   return `<button type="button" class="cal-d ${d===0?'is-today':''} ${closed?'is-closed':''}" data-wz="day" data-v="${iso}" aria-pressed="${WZ.iso===iso}" ${open?'':'disabled'} title="${closed?'Cerrado':open?'':'Sin mesa libre'}">${i+1}</button>`}));
+  body=`<h3>¿Qué día?</h3><div class="cal wz-cal"><div class="cal-head"><button type="button" class="cal-nav" data-wz="mo" data-v="-1" ${WZ.mo<=0?'disabled':''} aria-label="Mes anterior">‹</button><b>${first.toLocaleDateString('es-MX',{timeZone:'UTC',month:'long',year:'numeric'}).replace(/^./,x=>x.toUpperCase())}</b><button type="button" class="cal-nav" data-wz="mo" data-v="1" ${WZ.mo>=12?'disabled':''} aria-label="Mes siguiente">›</button></div>
+  <div class="cal-grid">${['D','L','M','M','J','V','S'].map(w=>`<span class="cal-w">${w}</span>`).join('')}${cells.join('')}</div></div>
+  <p class="small muted">En gris: días cerrados o sin mesa libre para ${wzCovers()} ${plural(wzCovers(),'persona','personas')}.</p>`}
+ else if(st===2){const sl=wzSlots();if(WZ.time&&!sl.some(o=>o.h===WZ.time&&o.ok))WZ.time='';if(!WZ.time)WZ.time=(sl.find(o=>o.ok)||{}).h||'';
+  const fr=WZ.time?freeTables(isoToDay(WZ.iso),WZ.time,wzCovers()):[];if(WZ.table!=='auto'&&WZ.table!==''&&!fr.some(t=>t.id===WZ.table))WZ.table='auto';
+  const best=fr[0];
+  body=`<h3>¿A qué hora?</h3>${sl.length?`<div class="wz-times">${sl.map(o=>`<button type="button" class="wz-t" data-wz="time" data-v="${o.h}" aria-pressed="${WZ.time===o.h}" ${o.ok?'':'disabled'}><b class="tnum">${o.h}</b><small>${o.past?'ya pasó':o.fr.length?o.fr.length+' '+plural(o.fr.length,'mesa','mesas'):'completo'}</small></button>`).join('')}</div>`:'<p class="muted">Sin turnos este día.</p>'}
+  ${WZ.time?`<h3>Mesa</h3><div class="wz-tables"><button type="button" class="wz-tb" data-wz="table" data-v="auto" aria-pressed="${WZ.table==='auto'}"><b>Automática</b><small>${best?'mesa '+esc(best.label):''}</small></button><button type="button" class="wz-tb" data-wz="table" data-v="" aria-pressed="${WZ.table===''}"><b>Después</b><small>sin mesa</small></button>${fr.map(t=>`<button type="button" class="wz-tb" data-wz="table" data-v="${t.id}" aria-pressed="${WZ.table===t.id}"><b>${esc(t.label)}</b><small>${t.zone==='Terraza'?'afuera':'adentro'} · ${t.min}-${t.seats}p</small></button>`).join('')}</div>`:''}`}
+ else if(st===3){const q=WZ.q.trim().toLowerCase(),qd=q.replace(/\D/g,'');
+  const L=q.length<2?[]:S.contacts.filter(c=>fullName(c).toLowerCase().includes(q)||(qd.length>=3&&String(c.phone||'').replace(/\D/g,'').includes(qd))).slice(0,8);
+  const sel=WZ.contact&&C(WZ.contact);
+  body=`<h3>¿Quién reserva?</h3>
+  ${sel?`<div class="wz-sel"><div><b>${esc(fullName(sel))}</b><small>${esc(sel.phone||'')}</small></div><button type="button" class="btn sm ghost" data-wz="contact" data-v="">Cambiar</button></div>`:`
+  <label class="field"><span>Buscar en Contactos</span><input type="search" data-wzi="q" id="wzQ" value="${esc(WZ.q)}" placeholder="Nombre o teléfono" autocomplete="off"></label>
+  ${L.length?`<div class="wz-res">${L.map(c=>`<button type="button" class="wz-c" data-wz="contact" data-v="${c.id}"><b>${esc(fullName(c))}</b><small>${esc(c.phone||'')}</small></button>`).join('')}</div>`:q.length>=2?'<p class="small muted">Nadie con ese nombre o teléfono.</p>':''}
+  <div class="wz-or"><span>o cliente nuevo</span></div>
+  <div class="grid g2"><label class="field"><span>Nombre y apellido</span><input type="text" data-wzi="newN" value="${esc(WZ.newN)}" placeholder="Ej. María López" autocomplete="off"></label><label class="field"><span>WhatsApp</span><input type="tel" data-wzi="newP" value="${esc(WZ.newP)}" placeholder="+52 …"></label></div>`}`}
+ else{const c=WZ.contact&&C(WZ.contact),tb=WZ.table==='auto'?freeTables(isoToDay(WZ.iso),WZ.time,wzCovers())[0]:WZ.table&&TB(WZ.table);
+  body=`<h3>Revisa y confirma</h3><div class="wz-sum">
+   <div><span>Cliente</span><b>${esc(c?fullName(c):WZ.newN)}</b>${(c?c.phone:WZ.newP)?`<small>${esc(c?c.phone:WZ.newP)}</small>`:''}</div>
+   <div><span>Personas</span><b>${wzCovers()}</b><small>${WZ.adults} ${plural(WZ.adults,'adulto','adultos')}${WZ.kids?' · '+WZ.kids+' '+plural(WZ.kids,'niño','niños'):''}${WZ.babies?' · '+WZ.babies+' '+plural(WZ.babies,'bebé','bebés'):''}</small></div>
+   <div><span>Día</span><b>${esc(new Date(WZ.iso+'T12:00:00Z').toLocaleDateString('es-MX',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'}).replace(/^./,x=>x.toUpperCase()))}</b></div>
+   <div><span>Hora</span><b class="tnum">${WZ.time}</b><small>hasta ${fmt(toMin(WZ.time)+(tb?SDUR(tb,WZ.time):TURN()))}</small></div>
+   <div><span>Mesa</span><b>${tb?esc(tb.label):'Después'}</b>${tb?`<small>${tb.zone==='Terraza'?'Terraza':'Adentro'}</small>`:''}</div></div>
+  <label class="field"><span>Nota (opcional)</span><input type="text" data-wzi="note" value="${esc(WZ.note)}" placeholder="Alergia, cumpleaños…"></label>
+  <p class="small muted" style="margin:0">Después, en Reservaciones, toca <b>Confirmación</b> para enviarle el mensaje por WhatsApp.</p>`}
+ box.innerHTML=`<div class="row"><h2 style="margin:0">Nueva reservación</h2>${X}</div>
+  <ol class="wz-prog" aria-label="Pasos">${WZ_STEPS.map((l,i)=>`<li class="${i<st?'done':i===st?'cur':''}"><button type="button" data-wz="go" data-v="${i}" ${i<st?'':'disabled'}><i>${i<st?'✓':i+1}</i><span>${l}</span></button></li>`).join('')}</ol>
+  ${st>0?wzRecap():''}
+  <div class="wz-body">${body}</div>
+  <div class="wz-nav"><button type="button" class="btn" data-wz="${st?'back':'close'}">${st?'‹ Atrás':'Cancelar'}</button><button type="button" class="btn primary" id="wzNext" data-wz="next">${st<4?'Siguiente ›':'Crear la reservación'}</button></div>`;
+ wzNavState();
+ if(keepFocus){const q=$('#wzQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+ else if(st===3&&!WZ.contact)setTimeout(()=>$('#wzQ')?.focus(),30);
+}
+function wzClick(e){const b=e.target.closest('[data-wz]');if(!b||b.disabled)return;const a=b.dataset.wz,v=b.dataset.v;
+ switch(a){
+  case 'n':{const k=b.dataset.k,lim={adults:[1,30],kids:[0,20],babies:[0,10]}[k];WZ[k]=Math.max(lim[0],Math.min(lim[1],WZ[k]+(+b.dataset.d)));break}
+  case 'adults':WZ.adults=+v;WZ.kids=0;break;
+  case 'day':WZ.iso=v;WZ.time='';break;
+  case 'mo':WZ.mo=Math.max(0,Math.min(12,WZ.mo+(+v)));break;
+  case 'time':WZ.time=v;break;
+  case 'table':WZ.table=v;break;
+  case 'contact':WZ.contact=v;break;
+  case 'go':WZ.step=+v;break;
+  case 'back':WZ.step=Math.max(0,WZ.step-1);break;
+  case 'close':closeOverlay();return;
+  case 'next':wzNext();return;
+ }
+ wzPaint();
+}
+function wzCreate(){
+ let contactId=WZ.contact;
+ if(!contactId){const n=WZ.newN.trim();const [f,...l]=n.split(/\s+/);contactId='c'+uid();S.contacts.push({id:contactId,first:f,last:l.join(' '),phone:WZ.newP.trim(),email:'',tags:[],visits:0,spent:0,lv:0,notes:'',source:'Alta manual'})}
+ const nr={id:uid(),contactId,day:isoToDay(WZ.iso),time:WZ.time,covers:wzCovers(),kids:WZ.kids,babies:WZ.babies,tableId:null,status:'confirmada',source:'Teléfono',note:WZ.note.trim(),wa:'enviado'};
+ let tb=WZ.table;if(tb==='auto')tb=(freeTables(nr.day,nr.time,nr.covers)[0]||{}).id||'';
+ S.reservations.push(nr);if(tb)assign(nr,tb);
+ save();closeOverlay();WZ=null;toast(`Reservación creada para ${fullName(C(contactId))}.`);render();
 }
 function lvD(c){if(c.lastVisit){const d=Math.round((new Date(isoToday()+'T12:00:00')-new Date(c.lastVisit+'T12:00:00'))/864e5);return d>0?d:0}return c.lv||0}
 function contactDrawer(id){
@@ -1394,15 +1466,7 @@ document.addEventListener('click',e=>{
   case 'r-shift':{const n=U.rB-U.rA+1,k=+b.dataset.v*n;U.rA+=k;U.rB+=k;render();break}
   case 'r-view':U.rV=b.dataset.v;render();break;
   case 'wk-day':U.rV='lista';U.rA=U.rB=+b.dataset.v;render();break;
-  case 'new-resa':resaModal(b.dataset.table,b.dataset.time);if(b.dataset.date){$('#nrD').value=b.dataset.date;$('#nrD').dispatchEvent(new Event('change'))}if(b.dataset.contact){$('#nrC').value=b.dataset.contact;$('#nrNew').hidden=true}break;
-  case 'create-resa':{
-   if(!$('#nrT').value){toast('No hay turno libre para ese número de personas');return}
-   const cid=$('#nrC').value;let contactId=cid;
-   if(!cid){const n=$('#nrN').value.trim();if(!n){$('#nrN').focus();toast('Escribe el nombre del cliente');return}const [f,...l]=n.split(' ');contactId='c'+uid();S.contacts.push({id:contactId,first:f,last:l.join(' '),phone:$('#nrP').value.trim(),email:'',tags:[],visits:0,spent:0,lv:0,notes:'',source:'Alta manual'})}
-   const nr={id:uid(),contactId,day:isoToDay($('#nrD').value||isoToday()),time:$('#nrT').value,covers:Math.max(1,+$('#nrK').value||2),tableId:null,status:'confirmada',source:'Teléfono',note:$('#nrNote').value.trim(),wa:'enviado'};
-   let tb=$('#nrTb').value;if(tb==='auto')tb=(freeTables(nr.day,nr.time,nr.covers)[0]||{}).id||'';S.reservations.push(nr);
-   if(tb)assign(nr,tb);
-   save();closeOverlay();toast(`Reservación creada para ${fullName(C(contactId))}.`);render();break}
+  case 'new-resa':resaModal(b.dataset.table,b.dataset.time,{date:b.dataset.date,contact:b.dataset.contact});break;
   case 'open-contact':contactDrawer(id);break;
   case 'p-day':U.pDay=+b.dataset.v===0?0:(U.pDay||0)+(+b.dataset.v);U.selTable=null;U.move=null;U.swap=null;render();break;
   case 'pv':U.planView=b.dataset.v;U.edit=false;render();break;
@@ -1426,8 +1490,9 @@ document.addEventListener('click',e=>{
   case 'unassign':r.tableId=null;save();render();break;
   case 'walkin':U.walkinFor=U.selTable;render();break;
   case 'walkin-cancel':U.walkinFor=null;render();break;
-  case 'walkin-go':{const t=S.tables.find(t=>t.id===U.selTable);U.walkinFor=null;const n=+b.dataset.n||1;const cid='c'+uid();S.contacts.push({id:cid,first:'Cliente',last:'sin reservación',phone:'',email:'',tags:[],visits:1,spent:0,lv:0,notes:'',source:'Sin reservación'});
-   S.reservations.push({id:uid(),contactId:cid,day:0,time:fmt(U.now),covers:n,tableId:t.id,status:'llegó',source:'Sin reservación',note:'',wa:'—'});save();toast(`Mesa ${t.label} ocupada · ${n} ${plural(n,'persona','personas')}`);render();break}
+  case 'wkkb':{const k=b.dataset.k;U[k]=Math.max(0,Math.min(10,(U[k]||0)+(+b.dataset.d)));render();break}
+  case 'walkin-go':{const t=S.tables.find(t=>t.id===U.selTable);U.walkinFor=null;const n=Math.max(+b.dataset.n||1,U.wkK||0),kk=Math.min(U.wkK||0,n),bb=U.wkB||0;U.wkK=0;U.wkB=0;const cid='c'+uid();S.contacts.push({id:cid,first:'Cliente',last:'sin reservación',phone:'',email:'',tags:[],visits:1,spent:0,lv:0,notes:'',source:'Sin reservación'});
+   S.reservations.push({id:uid(),contactId:cid,day:0,time:fmt(U.now),covers:n,kids:kk,babies:bb,tableId:t.id,status:'llegó',source:'Sin reservación',note:'',wa:'—'});save();toast(`Mesa ${t.label} ocupada · ${n} ${plural(n,'persona','personas')}`);render();break}
   case 'seats':{const t=S.tables.find(t=>t.id===U.selTable);t.seats=Math.max(1,Math.min(12,t.seats+ +b.dataset.d));t.size=null;if(t.seats>4&&t.shape==='square'){t.shape='rect';t.bench=false}save();render();break}
   case 'del-table':{const h=HIST(U.selTable);if(h){toast(`Esta mesa tiene ${h} ${plural(h,'reservación','reservaciones')} en el historial. Desactívala en lugar de eliminarla para conservarlas.`);break}}if(!b.dataset.ok){b.dataset.ok='1';b.textContent='¿Seguro? Toca otra vez para eliminar';return}S.tables=S.tables.filter(t=>t.id!==U.selTable);S.reservations.forEach(r=>{if(r.tableId===U.selTable)r.tableId=null});U.selTable=null;save();render();break;
   case 'add-table':{const n=S.tables.map(t=>parseInt(t.label)).filter(x=>!isNaN(x));const lab=String(Math.max(0,...n)+1);const nid='new'+uid();S.tables.push({id:nid,label:lab,ghl:'Mesa nueva (no existe en Go High Level)',cals:[],online:false,active:true,min:1,seats:4,zone:'Interior',x:600,y:200,shape:'square',bench:false,size:null,dirty:false,slots:SLOTS(0)});U.selTable=nid;save();toast(`Mesa ${lab} agregada en el pasillo: arrástrala a su lugar`);render();break}

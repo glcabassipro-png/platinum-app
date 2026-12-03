@@ -111,6 +111,13 @@ section{padding-block:clamp(48px,7vw,88px);border-bottom:1px solid var(--line)}
 .choice small{display:block;font-weight:500;color:var(--muted);font-size:.75rem}
 .choice[aria-pressed="true"]{border-color:var(--gold);background:rgba(201,168,106,.12);color:var(--gold)}
 .choice:disabled{opacity:.35;cursor:not-allowed}
+.kb{display:flex;flex-direction:column;gap:8px;max-width:420px}
+.kb-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+.kb-row span{font-weight:700}
+.kb-st{display:flex;align-items:center;gap:14px}
+.kb-st b{min-width:1.4em;text-align:center;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.kb-b{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font-size:1.4rem;cursor:pointer}
+.kb-b:disabled{opacity:.3;cursor:default}
 .cal{max-width:420px;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--panel-2)}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .cal-head b{font-size:1.05rem}
@@ -196,7 +203,7 @@ const T={
    ['¿Sirven alcohol?','Sí. Vinos, licores, cervezas, cocteles y bebidas sin alcohol.']],
   waTitle:'¿Una pregunta o una petición especial?',waText:'Escríbenos por WhatsApp, normalmente respondemos en minutos.',waBtn:'Escribir por WhatsApp',waMsg:'Hola, tengo una pregunta, por favor.',
   menuTabs:{food:'Comida',drinks:'Bebidas',shabat:'Shabat'},menuTitle:'Nuestro menú',loading:'Cargando el menú…',loadErr:'No se pudo cargar el menú. Recarga la página.',
-  b:{title:'Reserva tu mesa',step:'Paso',of:'de',size:'¿Cuántas personas?',people:'personas',zone:'¿Dónde prefieres sentarte?',zin:'Interior',zout:'Terraza',zany:'Sin preferencia',
+  b:{title:'Reserva tu mesa',step:'Paso',of:'de',size:'¿Cuántas personas?',people:'personas',kidsQ:'¿Vienen niños o bebés?',kids:'Niños',babies:'Bebés',kid1:'niño',baby1:'bebé',babyNote:'Los bebés no ocupan lugar en la mesa; te preparamos una silla alta.',zone:'¿Dónde prefieres sentarte?',zin:'Interior',zout:'Terraza',zany:'Sin preferencia',
    day:'Elige el día',time:'Elige la hora',closed:'Cerrado',none:'No hay mesas disponibles con esta opción. Prueba otro día o zona.',zoneNone:'No hay mesas de este tamaño en esta zona.',
    details:'Tus datos',name:'Nombre y apellido',phone:'Teléfono (WhatsApp)',email:'Correo (opcional)',notes:'Nota (alergias, cumpleaños, silla para bebé…)',
    next:'Continuar',back:'Atrás',confirm:'Confirmar la reservación',errName:'Escribe tu nombre.',errPhone:'Escribe un número de WhatsApp válido.',errFull:'Ese horario se acaba de llenar. Elige otro, por favor.',errNet:'No pudimos enviar tu reservación. Revisa tu conexión e inténtalo de nuevo, o escríbenos por WhatsApp.',sending:'Enviando…',tableLbl:'Mesa',
@@ -220,7 +227,7 @@ const T={
    ['Do you serve alcohol?','Yes. Wines, spirits, beers, cocktails and non-alcoholic drinks.']],
   waTitle:'A question or a special request?',waText:'Message us on WhatsApp, we usually reply within minutes.',waBtn:'Message us on WhatsApp',waMsg:'Hi, I have a question, please.',
   menuTabs:{food:'Food',drinks:'Drinks',shabat:'Shabbat'},menuTitle:'Our menu',loading:'Loading the menu…',loadErr:'The menu could not load. Please reload the page.',
-  b:{title:'Book your table',step:'Step',of:'of',size:'How many guests?',people:'guests',zone:'Where would you like to sit?',zin:'Inside',zout:'Terrace',zany:'No preference',
+  b:{title:'Book your table',step:'Step',of:'of',size:'How many guests?',people:'guests',kidsQ:'Any children or babies?',kids:'Children',babies:'Babies',kid1:'child',baby1:'baby',babyNote:'Babies don\'t take a seat; we\'ll have a high chair ready.',zone:'Where would you like to sit?',zin:'Inside',zout:'Terrace',zany:'No preference',
    day:'Choose a day',time:'Choose a time',closed:'Closed',none:'No tables available for this choice. Try another day or area.',zoneNone:'There are no tables of this size in this area.',
    details:'Your details',name:'Full name',phone:'Phone (WhatsApp)',email:'Email (optional)',notes:'Note (allergies, birthday, high chair…)',
    next:'Continue',back:'Back',confirm:'Confirm reservation',errName:'Please enter your name.',errPhone:'Please enter a valid WhatsApp number.',errFull:'That time was just booked. Please choose another one.',errNet:'We could not send your reservation. Check your connection and try again, or message us on WhatsApp.',sending:'Sending…',tableLbl:'Table',
@@ -244,7 +251,7 @@ const T={
    ['אתם מגישים אלכוהול?','כן. יינות, משקאות חריפים, בירות, קוקטיילים ומשקאות ללא אלכוהול.']],
   waTitle:'שאלה או בקשה מיוחדת?',waText:'כתבו לנו בוואטסאפ, בדרך כלל אנחנו עונים תוך דקות.',waBtn:'כתבו לנו בוואטסאפ',waMsg:'שלום, יש לי שאלה בבקשה.',
   menuTabs:{food:'אוכל',drinks:'משקאות',shabat:'שבת'},menuTitle:'התפריט שלנו',loading:'טוען את התפריט…',loadErr:'לא ניתן לטעון את התפריט. רעננו את הדף.',
-  b:{title:'הזמנת שולחן',step:'שלב',of:'מתוך',size:'כמה סועדים?',people:'סועדים',zone:'איפה תרצו לשבת?',zin:'בפנים',zout:'במרפסת',zany:'לא משנה',
+  b:{title:'הזמנת שולחן',step:'שלב',of:'מתוך',size:'כמה סועדים?',people:'סועדים',kidsQ:'מגיעים ילדים או תינוקות?',kids:'ילדים',babies:'תינוקות',kid1:'ילד',baby1:'תינוק',babyNote:'תינוקות לא תופסים מקום ליד השולחן, נכין כיסא תינוק.',zone:'איפה תרצו לשבת?',zin:'בפנים',zout:'במרפסת',zany:'לא משנה',
    day:'בחרו יום',time:'בחרו שעה',closed:'סגור',none:'אין שולחנות פנויים לבחירה זו. נסו יום או אזור אחר.',zoneNone:'אין שולחנות בגודל הזה באזור הזה.',
    details:'הפרטים שלכם',name:'שם מלא',phone:'טלפון (וואטסאפ)',email:'אימייל (לא חובה)',notes:'הערה (אלרגיות, יום הולדת, כיסא תינוק…)',
    next:'המשך',back:'חזרה',confirm:'אישור ההזמנה',errName:'נא לכתוב שם.',errPhone:'נא לכתוב מספר וואטסאפ תקין.',errFull:'השעה הזו נתפסה הרגע. נא לבחור שעה אחרת.',errNet:'לא הצלחנו לשלוח את ההזמנה. בדקו את החיבור ונסו שוב, או כתבו לנו בוואטסאפ.',sending:'שולח…',tableLbl:'שולחן',
@@ -274,7 +281,7 @@ let lang='es';try{const l=localStorage.getItem('pk-lang');if(T[l])lang=l}catch(e
 const t=()=>T[lang];
 const waLink=txt=>`https://wa.me/${WA}?text=${encodeURIComponent(txt)}`;
 let MENU=null,MENU_ERR=false,menuTab='food';
-const B={mo:0,step:1,size:null,zone:null,day:null,time:null,name:'',phone:'',email:'',notes:'',err:'',done:false};
+const B={mo:0,kids:0,babies:0,step:1,size:null,zone:null,day:null,time:null,name:'',phone:'',email:'',notes:'',err:'',done:false};
 
 function route(){const h=location.hash.slice(1)||location.pathname.replace(/^\/+|\/+$/g,'');return ['inicio','menu','reservar'].includes(h)?h:'inicio'}
 function setLang(l){lang=l;try{localStorage.setItem('pk-lang',l)}catch(e){}render()}
@@ -369,6 +376,7 @@ function booking(){
  let body='';
  if(B.step===1){
   body=`<h3>${L.size}</h3><div class="choices">${SIZES.map((s,i)=>`<button class="choice" data-act="size" data-v="${i}" aria-pressed="${B.size===s}"><span dir="ltr">${s[0]}–${s[1]}</span><small>${L.people}</small></button>`).join('')}</div>
+  ${B.size?`<h3 style="margin-top:20px">${L.kidsQ}</h3><div class="kb">${[['kids',L.kids,B.size[1]],['babies',L.babies,6]].map(([k,l,mx])=>`<div class="kb-row"><span>${l}</span><div class="kb-st" dir="ltr"><button type="button" class="kb-b" data-act="kb" data-v="${k}:-1" ${B[k]?'':'disabled'} aria-label="−">−</button><b>${B[k]||0}</b><button type="button" class="kb-b" data-act="kb" data-v="${k}:1" ${(B[k]||0)>=mx?'disabled':''} aria-label="+">+</button></div></div>`).join('')}<p class="muted small" style="margin:4px 0 0">${L.babyNote}</p></div>`:''}
   <h3 style="margin-top:20px">${L.zone}</h3><div class="choices">${[['in',L.zin],['out',L.zout],['any',L.zany]].map(([k,v])=>{const ok=!B.size||tablesFor(B.size,k).length>0;return `<button class="choice" data-act="zone" data-v="${k}" aria-pressed="${B.zone===k}" ${ok?'':'disabled'}>${v}${ok?'':`<small>${L.zoneNone}</small>`}</button>`}).join('')}</div>
   <div class="nav-row"><span></span><button class="btn gold" data-act="next" ${B.size&&B.zone?'':'disabled'}>${L.next}</button></div>`;
  }else if(B.step===2){
@@ -402,7 +410,7 @@ function wrapBook(inner){const L=t().b;return `<section style="border:0"><div cl
 function sizeLabel(s){return s?`${s[0]}–${s[1]}`:''}
 function dayFmt(d,long){return d.toLocaleDateString(LOCALE[lang],long?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'numeric',month:'short'})}
 function summary(){const L=t().b;const z={in:L.zin,out:L.zout,any:L.zany}[B.zone];
- return `<div class="summary"><span><bdi dir="ltr">${sizeLabel(B.size)}</bdi> ${L.people}</span><span>${z}</span>${B.day?`<span>${dayFmt(B.day)}</span>`:''}${B.time!=null&&B.step>2?`<span dir="ltr">${fmt(B.time)}</span>`:''}</div>`}
+ return `<div class="summary"><span><bdi dir="ltr">${sizeLabel(B.size)}</bdi> ${L.people}${B.kids?` · ${B.kids} ${B.kids===1?L.kid1:L.kids.toLowerCase()}`:''}${B.babies?` · ${B.babies} ${B.babies===1?L.baby1:L.babies.toLowerCase()}`:''}</span><span>${z}</span>${B.day?`<span>${dayFmt(B.day)}</span>`:''}${B.time!=null&&B.step>2?`<span dir="ltr">${fmt(B.time)}</span>`:''}</div>`}
 
 function render(){
  const L=t();
@@ -425,7 +433,7 @@ function submitBooking(e){
  if(!B.name){B.err=L.errName;render();$('#bName').focus();return}
  if(B.phone.replace(/\D/g,'').length<10){B.err=L.errPhone;render();$('#bPhone').focus();return}
  B.err='';const btn=document.querySelector('#bf button[type="submit"],#bf .btn.gold');if(btn){btn.disabled=true;btn.textContent=L.sending}
- fetch('/api/public/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:B.name,phone:B.phone,email:B.email,notes:B.notes,covers:B.size[1],zone:B.zone,date:isoOf(B.day),time:fmt(B.time),lang})})
+ fetch('/api/public/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:B.name,phone:B.phone,email:B.email,notes:B.notes,covers:B.size[1],kids:B.kids||0,babies:B.babies||0,zone:B.zone,date:isoOf(B.day),time:fmt(B.time),lang})})
   .then(async r=>{
    if(r.ok){B.done=true;B.step=4;render();window.scrollTo(0,0);loadLive();return}
    if(r.status===409){await loadLive();B.time=null;B.step=2;B.err=L.errFull;render();window.scrollTo(0,0);return}
@@ -439,14 +447,15 @@ document.addEventListener('click',e=>{
  if(a==='lang'){if($('#bf'))readForm();setLang(v);return}
  if(a==='mtab'){menuTab=v;render();return}
  if(a==='jump'){e.preventDefault();const el=document.getElementById(v);if(el)el.scrollIntoView({behavior:'smooth'});return}
- if(a==='size'){B.size=SIZES[+v];if(B.zone&&!tablesFor(B.size,B.zone).length)B.zone=null;B.day=null;B.time=null}
+ if(a==='size'){B.size=SIZES[+v];B.kids=Math.min(B.kids||0,B.size[1]);if(B.zone&&!tablesFor(B.size,B.zone).length)B.zone=null;B.day=null;B.time=null}
+ if(a==='kb'){const [k,d]=v.split(':');B[k]=Math.max(0,Math.min(k==='kids'?B.size[1]:6,(B[k]||0)+(+d)))}
  if(a==='zone'){B.zone=v;B.day=null;B.time=null}
  if(a==='day'){B.day=dayDate(+v);B.time=null}
  if(a==='mo'){B.mo=Math.max(0,Math.min(12,(B.mo||0)+(+v)))}
  if(a==='time'){B.time=+v}
  if(a==='next'){B.step++;window.scrollTo(0,0)}
  if(a==='back'){if($('#bf'))readForm();B.step--;B.err=''}
- if(a==='again'){Object.assign(B,{step:1,size:null,zone:null,day:null,time:null,name:'',phone:'',email:'',notes:'',err:'',done:false})}
+ if(a==='again'){Object.assign(B,{step:1,kids:0,babies:0,size:null,zone:null,day:null,time:null,name:'',phone:'',email:'',notes:'',err:'',done:false})}
  render();
 });
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});

@@ -345,7 +345,7 @@ async function handle(req, res) {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-  if (p === '/healthz') return send(res, 200, 'ok v15');
+  if (p === '/healthz') return send(res, 200, 'ok v16');
 
   /* public API */
   if (p === '/api/public/site' && m === 'GET') {
@@ -371,7 +371,8 @@ async function handle(req, res) {
       c = { id: 'c' + uid(), first, last: rest.join(' '), phone, email, tags: [], visits: 0, spent: 0, lv: 0, notes: '', source: 'Sitio web' };
       putDoc('contacts', c.id, c);
     } else if (email && !c.email) { c.email = email; putDoc('contacts', c.id, c); }
-    const r = { id: uid(), contactId: c.id, date, time, covers, tableId: table.id, status: 'confirmada', source: 'Sitio web', note: notes, wa: '—', lang: ['es', 'en', 'he'].includes(b.lang) ? b.lang : 'es', created: Date.now() };
+    const kids = Math.max(0, Math.min(covers, parseInt(b.kids, 10) || 0)), babies = Math.max(0, Math.min(10, parseInt(b.babies, 10) || 0));
+    const r = { id: uid(), contactId: c.id, date, time, covers, kids, babies, tableId: table.id, status: 'confirmada', source: 'Sitio web', note: notes, wa: '—', lang: ['es', 'en', 'he'].includes(b.lang) ? b.lang : 'es', created: Date.now() };
     putDoc('reservations', r.id, r);
     if (email) { kvSet('mailed:' + r.id, 1); sendReservationMail(r).catch(() => {}); }
     waNewReservations([r]);
