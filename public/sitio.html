@@ -111,6 +111,18 @@ section{padding-block:clamp(48px,7vw,88px);border-bottom:1px solid var(--line)}
 .choice small{display:block;font-weight:500;color:var(--muted);font-size:.75rem}
 .choice[aria-pressed="true"]{border-color:var(--gold);background:rgba(201,168,106,.12);color:var(--gold)}
 .choice:disabled{opacity:.35;cursor:not-allowed}
+.cal{max-width:420px;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--panel-2)}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.cal-head b{font-size:1.05rem}
+.cal-nav{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font-size:1.5rem;line-height:1;cursor:pointer}
+.cal-nav:disabled{opacity:.3;cursor:default}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-w{text-align:center;font-size:.75rem;font-weight:700;color:var(--muted);padding:4px 0;text-transform:uppercase}
+.cal-d{aspect-ratio:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font-weight:700;font-size:1rem;cursor:pointer;font-variant-numeric:tabular-nums}
+.cal-d:disabled{opacity:.28;cursor:default;border-color:transparent}
+.cal-d.is-closed:disabled{text-decoration:line-through}
+.cal-d.is-today{box-shadow:inset 0 0 0 1px var(--gold)}
+.cal-d[aria-pressed="true"]{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .days .choice{padding:10px 4px}
 .days .choice b{display:block;font-size:1.2rem;font-family:var(--f-display)}
@@ -262,7 +274,7 @@ let lang='es';try{const l=localStorage.getItem('pk-lang');if(T[l])lang=l}catch(e
 const t=()=>T[lang];
 const waLink=txt=>`https://wa.me/${WA}?text=${encodeURIComponent(txt)}`;
 let MENU=null,MENU_ERR=false,menuTab='food';
-const B={step:1,size:null,zone:null,day:null,time:null,name:'',phone:'',email:'',notes:'',err:'',done:false};
+const B={mo:0,step:1,size:null,zone:null,day:null,time:null,name:'',phone:'',email:'',notes:'',err:'',done:false};
 
 function route(){const h=location.hash.slice(1)||location.pathname.replace(/^\/+|\/+$/g,'');return ['inicio','menu','reservar'].includes(h)?h:'inicio'}
 function setLang(l){lang=l;try{localStorage.setItem('pk-lang',l)}catch(e){}render()}
@@ -360,9 +372,17 @@ function booking(){
   <h3 style="margin-top:20px">${L.zone}</h3><div class="choices">${[['in',L.zin],['out',L.zout],['any',L.zany]].map(([k,v])=>{const ok=!B.size||tablesFor(B.size,k).length>0;return `<button class="choice" data-act="zone" data-v="${k}" aria-pressed="${B.zone===k}" ${ok?'':'disabled'}>${v}${ok?'':`<small>${L.zoneNone}</small>`}</button>`}).join('')}</div>
   <div class="nav-row"><span></span><button class="btn gold" data-act="next" ${B.size&&B.zone?'':'disabled'}>${L.next}</button></div>`;
  }else if(B.step===2){
-  const days=[...Array(14)].map((_,i)=>dayDate(i));
+  const MAXD=366,t0=dayDate(0),mo=Math.max(0,Math.min(12,B.mo||0));
+  const first=new Date(t0.getFullYear(),t0.getMonth()+mo,1),dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  const offOf=d=>Math.round((d-t0)/864e5),rtl=lang==='he';
+  const wk=[...Array(7)].map((_,k)=>new Date(2024,0,7+k).toLocaleDateString(LOCALE[lang],{weekday:'narrow'}));
+  const cells=[...Array(first.getDay())].map(()=>'<span></span>').concat([...Array(dim)].map((_,k)=>{const d=new Date(first.getFullYear(),first.getMonth(),k+1),i=offOf(d);
+   const inR=i>=0&&i<=MAXD,open=inR&&!!hoursFor(d)&&slots(d,B.size,B.zone).some(s=>s.free>0),sel=B.day&&B.day.getTime()===d.getTime();
+   return `<button class="cal-d ${i===0?'is-today':''} ${inR&&!hoursFor(d)?'is-closed':''}" data-act="day" data-v="${i}" aria-pressed="${!!sel}" ${open?'':'disabled'} aria-label="${d.toLocaleDateString(LOCALE[lang],{weekday:'long',day:'numeric',month:'long'})}${inR&&!hoursFor(d)?' · '+L.closed:''}">${k+1}</button>`}));
   const sl=B.day?slots(B.day,B.size,B.zone):[];const avail=sl.filter(s=>s.free>0);
-  body=`${summary()}<h3 style="margin-top:14px">${L.day}</h3><div class="days">${days.map((d,i)=>{const open=!!hoursFor(d)&&slots(d,B.size,B.zone).some(s=>s.free>0);return `<button class="choice" data-act="day" data-v="${i}" aria-pressed="${B.day&&B.day.getTime()===d.getTime()}" ${open?'':'disabled'}><small>${d.toLocaleDateString(LOCALE[lang],{weekday:'short'})}</small><b>${d.getDate()}</b><small>${hoursFor(d)?d.toLocaleDateString(LOCALE[lang],{month:'short'}):L.closed}</small></button>`}).join('')}</div>
+  body=`${summary()}<h3 style="margin-top:14px">${L.day}</h3><div class="cal">
+   <div class="cal-head"><button class="cal-nav" data-act="mo" data-v="-1" ${mo<=0?'disabled':''} aria-label="‹">${rtl?'›':'‹'}</button><b>${first.toLocaleDateString(LOCALE[lang],{month:'long',year:'numeric'}).replace(/^./,x=>x.toUpperCase())}</b><button class="cal-nav" data-act="mo" data-v="1" ${mo>=12?'disabled':''} aria-label="›">${rtl?'‹':'›'}</button></div>
+   <div class="cal-grid">${wk.map(w=>`<span class="cal-w">${w}</span>`).join('')}${cells.join('')}</div></div>
   ${B.day?`<h3 style="margin-top:20px">${L.time}</h3>${avail.length?`<div class="times" dir="ltr">${sl.map(s=>`<button class="choice" data-act="time" data-v="${s.m}" aria-pressed="${B.time===s.m}" ${s.free?'':'disabled'}>${fmt(s.m)}</button>`).join('')}</div>`:`<p class="muted">${L.none}</p>`}`:''}
   <div class="nav-row"><button class="btn" data-act="back">${L.back}</button><button class="btn gold" data-act="next" ${B.day&&B.time!=null?'':'disabled'}>${L.next}</button></div>`;
  }else if(B.step===3){
@@ -422,6 +442,7 @@ document.addEventListener('click',e=>{
  if(a==='size'){B.size=SIZES[+v];if(B.zone&&!tablesFor(B.size,B.zone).length)B.zone=null;B.day=null;B.time=null}
  if(a==='zone'){B.zone=v;B.day=null;B.time=null}
  if(a==='day'){B.day=dayDate(+v);B.time=null}
+ if(a==='mo'){B.mo=Math.max(0,Math.min(12,(B.mo||0)+(+v)))}
  if(a==='time'){B.time=+v}
  if(a==='next'){B.step++;window.scrollTo(0,0)}
  if(a==='back'){if($('#bf'))readForm();B.step--;B.err=''}

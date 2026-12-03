@@ -344,11 +344,11 @@ async function handle(req, res) {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-  if (p === '/healthz') return send(res, 200, 'ok v11');
+  if (p === '/healthz') return send(res, 200, 'ok v12');
 
   /* public API */
   if (p === '/api/public/site' && m === 'GET') {
-    return send(res, 200, { siteOv: (getDoc('meta', 'siteOv') || {}).v || null, menu: (getDoc('meta', 'menu') || {}).v || null, tables: activeTables(), hours: hoursInfo(), taken: takenMap(), today: todayISO(0), now: nowMinutes() });
+    return send(res, 200, { siteOv: (getDoc('meta', 'siteOv') || {}).v || null, menu: (getDoc('meta', 'menu') || {}).v || null, tables: activeTables(), hours: hoursInfo(), taken: takenMap(370), today: todayISO(0), now: nowMinutes() });
   }
   if (p === '/api/public/booking' && m === 'POST') {
     if (!rateOk(ip)) return send(res, 429, { error: 'rate' });
