@@ -435,7 +435,7 @@ function autoPlace(){
 /* ---------- Router ---------- */
 const ROUTES=[['plano','Plano','plan'],['reservaciones','Reservaciones','resa'],['whatsapp','WhatsApp','wa'],['contactos','Contactos','contacts'],['sitio','Sitio web','web'],['horarios','Horarios','clock'],['diseno','Diseño del plano','plan'],['recordatorios','Recordatorios','relances'],['equipo','Equipo','team'],['ajustes','Ajustes','reglages']];
 /* Menú en dos bloques: el día a día arriba, la configuración abajo. */
-const NAVG={plano:'Operación',horarios:'Configuración'};
+const NAVG={plano:'Operación',sitio:'Configuración'};
 /* Día que muestra el plano (0 = hoy). En el resto de la app, «hoy». */
 const PD=()=>route()==='plano'?(U.pDay||0):0;
 function route(){const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'plano'}
