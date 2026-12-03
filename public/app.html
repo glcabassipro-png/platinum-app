@@ -1915,7 +1915,7 @@ function svAttach(){const slot=$('#svSlot');if(!slot)return;
  SV.wrap.querySelector('.sv-exit').hidden=!SV.fs;const c=SV.wrap.querySelector('.sv-card'),h=svCard();c.hidden=!h;if(h)c.innerHTML=h;
  if(SV.mod){SV.mod.update();SV.mod.resize();return}
  if(SV.loading)return;SV.loading=true;
- import('/sala3d.js?v=1').then(m=>{SV.mod=m;m.mount(SV.host,svApi())}).catch(e=>{console.warn(e);SV.host.innerHTML='<div class="notice" style="margin:16px">No se pudo cargar la vista 3D. Revisa la conexión y recarga la página.</div>'}).finally(()=>SV.loading=false)}
+ import('/sala3d.js?v=2').then(m=>{SV.mod=m;m.mount(SV.host,svApi())}).catch(e=>{console.warn(e);SV.host.innerHTML='<div class="notice" style="margin:16px">No se pudo cargar la vista 3D. Revisa la conexión y recarga la página.</div>'}).finally(()=>SV.loading=false)}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&SV.fs){SV.fs=false;SV.wrap&&SV.wrap.classList.remove('fs');setTimeout(()=>SV.mod&&SV.mod.resize(),60)}});
 function bindPlan(){
  const sl=$('#nowSlider');
