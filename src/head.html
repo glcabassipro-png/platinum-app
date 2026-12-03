@@ -387,7 +387,6 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 @media (max-width:860px){.wa-wrap{grid-template-columns:1fr;height:calc(100dvh - 330px);min-height:360px}.wa-chat{display:none}.wa-wrap.chat-open .wa-list{display:none}.wa-wrap.chat-open .wa-chat{display:flex}.wa-back{display:inline-flex}#waNewF{width:100%}#waNewF input{flex:1}}
 
 /* Calendario semanal */
-.wk-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px}
 .wk-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .wk-day{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:220px;min-width:0}
 .wk-day.is-today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
@@ -413,8 +412,30 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 @media (max-width:1100px){.wk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:700px){.wk-grid{grid-template-columns:1fr}.wk-day{min-height:0}.wk-h{font-size:1rem}}
 
-/* Rango de fechas en Reservaciones */
-.rng{display:inline-flex;gap:6px;align-items:flex-end;flex-wrap:wrap}
-.rng label{display:flex;flex-direction:column;gap:2px;font-size:.72rem;font-weight:600;color:var(--muted)}
-.rng input{width:auto}
+
+/* Barra de Reservaciones: fechas + accesos rápidos + vista (siempre igual) */
+.rbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 16px;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.rbar-dates{display:flex;align-items:center;gap:6px}
+.rb-arrow{padding:0;width:40px;height:40px;justify-content:center;flex:none}
+.rb-arrow svg{width:18px;height:18px}
+.rb-arrow:disabled{opacity:.35;cursor:default}
+.rb-d{display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);min-width:0}
+.rb-d span{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.rb-d input{border:0;background:transparent;padding:0;height:38px;width:8.8em;min-width:0;font:inherit;color:var(--ink);box-shadow:none}
+.rb-d input:focus{outline:none}.rb-d:focus-within{border-color:var(--accent)}
+.rbar .seg{height:40px;align-items:stretch}
+.rbar .seg button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.rbar .seg svg{width:16px;height:16px}
+.rb-view{margin-left:auto}
+@media (max-width:860px){
+ .rbar{display:grid;grid-template-columns:1fr;gap:8px;padding:8px}
+ .rbar-dates{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 36px}
+ .rb-d{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;height:48px;padding:2px 8px}
+ .rb-d span{font-size:.62rem}.rb-d input{height:24px;width:100%;font-size:.88rem}
+ .rb-arrow{height:48px;width:36px}
+ .rbar .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%}
+ .rbar .seg button{padding:6px 4px;font-size:.85rem}
+ .rb-view{margin-left:0}
+}
+.r-sum{margin:-4px 0 6px;font-weight:600;color:var(--ink)}
 </style>
