@@ -427,10 +427,10 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .rb-d span{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .rb-d input{border:0;background:transparent;padding:0;height:38px;width:8.8em;min-width:0;font:inherit;color:var(--ink);box-shadow:none}
 .rb-d input:focus{outline:none}.rb-d:focus-within{border-color:var(--accent)}
-.rbar .seg{height:40px;align-items:stretch}
-.rbar .seg button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.rbar .seg svg{width:16px;height:16px}
-.rb-view{margin-left:auto}
+.rbar .seg,.rb-view{height:40px;align-items:stretch}
+.rbar .seg button,.rb-view button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.rbar .seg svg,.rb-view svg{width:16px;height:16px}
+.rb-headr{gap:10px;flex-wrap:nowrap}
 @media (max-width:860px){
  .rbar{display:grid;grid-template-columns:1fr;gap:8px;padding:8px}
  .rbar-dates{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 36px}
@@ -439,7 +439,6 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
  .rb-arrow{height:48px;width:36px}
  .rbar .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%}
  .rbar .seg button{padding:6px 4px;font-size:.85rem}
- .rb-view{margin-left:0}
 }
 .r-sum{margin:-4px 0 6px;font-weight:600;color:var(--ink)}
 
@@ -458,4 +457,12 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .sw-it{justify-content:flex-start;gap:10px;text-align:left;white-space:normal}
 .sw-it b{min-width:64px}
 .btn.danger.confirm{background:var(--occ);color:#fff;border-color:var(--occ)}
+
+/* Barra del plano: día + hora + leyenda */
+.pbar .pb-d input{width:8.8em}
+.pb-today{height:40px}
+.pb-today:disabled{opacity:.4;cursor:default}
+.pb-slider{flex:1;min-width:220px}
+.pbar .legend{margin-left:auto}
+@media (max-width:860px){.pbar .rbar-dates{grid-template-columns:36px minmax(0,1fr) 36px auto}.pb-today{height:48px}.pbar .legend{margin-left:0}}
 </style>

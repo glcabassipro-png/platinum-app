@@ -428,10 +428,10 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .rb-d span{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .rb-d input{border:0;background:transparent;padding:0;height:38px;width:8.8em;min-width:0;font:inherit;color:var(--ink);box-shadow:none}
 .rb-d input:focus{outline:none}.rb-d:focus-within{border-color:var(--accent)}
-.rbar .seg{height:40px;align-items:stretch}
-.rbar .seg button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.rbar .seg svg{width:16px;height:16px}
-.rb-view{margin-left:auto}
+.rbar .seg,.rb-view{height:40px;align-items:stretch}
+.rbar .seg button,.rb-view button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.rbar .seg svg,.rb-view svg{width:16px;height:16px}
+.rb-headr{gap:10px;flex-wrap:nowrap}
 @media (max-width:860px){
  .rbar{display:grid;grid-template-columns:1fr;gap:8px;padding:8px}
  .rbar-dates{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 36px}
@@ -440,7 +440,6 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
  .rb-arrow{height:48px;width:36px}
  .rbar .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%}
  .rbar .seg button{padding:6px 4px;font-size:.85rem}
- .rb-view{margin-left:0}
 }
 .r-sum{margin:-4px 0 6px;font-weight:600;color:var(--ink)}
 
@@ -459,6 +458,14 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .sw-it{justify-content:flex-start;gap:10px;text-align:left;white-space:normal}
 .sw-it b{min-width:64px}
 .btn.danger.confirm{background:var(--occ);color:#fff;border-color:var(--occ)}
+
+/* Barra del plano: día + hora + leyenda */
+.pbar .pb-d input{width:8.8em}
+.pb-today{height:40px}
+.pb-today:disabled{opacity:.4;cursor:default}
+.pb-slider{flex:1;min-width:220px}
+.pbar .legend{margin-left:auto}
+@media (max-width:860px){.pbar .rbar-dates{grid-template-columns:36px minmax(0,1fr) 36px auto}.pb-today{height:48px}.pbar .legend{margin-left:0}}
 </style>
 <style>
 .net-bar{background:var(--warn-bg);color:var(--warn);font-size:.82rem;font-weight:700;padding:8px 16px;text-align:center}
@@ -862,7 +869,7 @@ const offTbl=r=>{const t=r.tableId&&TB(r.tableId);return t&&!t.active?`<option v
 const tblCell=r=>{const t=r.tableId&&TB(r.tableId);return t?`<b>${esc(t.label)}</b>${t.active?'':' <span class="pill" style="font-size:.7rem">desactivada</span>'}`:'<span class="muted">—</span>'};
 function svcOf(r){return toMin(r.time)<toMin('17:00')?'comida':'cena'}
 function tableState(t){
- const rs=S.reservations.filter(r=>r.day===0&&r.tableId===t.id&&!INACTIVE.includes(r.status)&&svcOf(r)===U.service);
+ const rs=S.reservations.filter(r=>r.day===PD()&&r.tableId===t.id&&!INACTIVE.includes(r.status)&&svcOf(r)===U.service);
  const cur=rs.find(r=>toMin(r.time)<=U.now&&U.now<toMin(r.time)+dur(r)&&r.status!=='terminada');
  if(cur){
   if(cur.status==='llegó')return{s:'occ',r:cur,label:LN(C(cur.contactId))+' · '+(U.now-toMin(cur.time))+' min'};
@@ -886,7 +893,7 @@ function assign(r,tableId){
 }
 function autoPlace(){
  let n=0;
- S.reservations.filter(r=>r.day===0&&!r.tableId&&svcOf(r)===U.service&&!INACTIVE.includes(r.status)).forEach(r=>{
+ S.reservations.filter(r=>r.day===PD()&&!r.tableId&&svcOf(r)===U.service&&!INACTIVE.includes(r.status)).forEach(r=>{
   const t=ACT().filter(t=>t.seats>=r.covers&&t.min<=r.covers&&slotOk(t,r)&&!conflict(t.id,r)).sort((a,b)=>a.seats-b.seats)[0];
   if(t){r.tableId=t.id;n++}
  });
@@ -894,9 +901,11 @@ function autoPlace(){
 }
 
 /* ---------- Router ---------- */
-const ROUTES=[['hoy','Hoy','today'],['plano','Plano','plan'],['reservaciones','Reservaciones','resa'],['whatsapp','WhatsApp','wa'],['contactos','Contactos','contacts'],['sitio','Sitio web','web'],['horarios','Horarios','clock'],['recordatorios','Recordatorios','relances'],['equipo','Equipo','team'],['ajustes','Ajustes','reglages']];
+const ROUTES=[['hoy','Hoy','today'],['plano','Plano','plan'],['reservaciones','Reservaciones','resa'],['whatsapp','WhatsApp','wa'],['contactos','Contactos','contacts'],['sitio','Sitio web','web'],['horarios','Horarios','clock'],['diseno','Diseño del plano','plan'],['recordatorios','Recordatorios','relances'],['equipo','Equipo','team'],['ajustes','Ajustes','reglages']];
 /* Menú en dos bloques: el día a día arriba, la configuración abajo. */
 const NAVG={hoy:'Operación',horarios:'Configuración'};
+/* Día que muestra el plano (0 = hoy). En el resto de la app, «hoy». */
+const PD=()=>route()==='plano'?(U.pDay||0):0;
 function route(){const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'hoy'}
 function renderNav(){
  const cur=route();
@@ -907,7 +916,7 @@ function renderNav(){
   `<button type="button" data-action="more" ${more?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>${more?esc(ROUTES.find(r=>r[0]===cur)[1]):'Más'}</span>${calls+(WAI&&WAI.newChats||0)?`<span class="count">${calls+(WAI&&WAI.newChats||0)}</span>`:''}</button>`;
  const ar=U.armed&&cur==='plano'&&S.reservations.find(x=>x.id===U.armed);
  const fab=['hoy','plano','reservaciones','contactos'].includes(cur)&&!U.edit&&!ar;
- $('#fab').innerHTML=fab?`<button class="fab" data-action="new-resa" aria-label="Nueva reservación">${I.plus}<span>Reservar</span></button>`:'';
+ $('#fab').innerHTML=fab?`<button class="fab" data-action="new-resa" ${cur==='plano'&&PD()?`data-date="${dayToISO(PD())}"`:''} aria-label="Nueva reservación">${I.plus}<span>Reservar</span></button>`:'';
  $('#armbar').innerHTML=ar?`<div class="armbar" role="status"><span>Toca una mesa para ${esc(fullName(C(ar.contactId)))} · ${ar.covers} p.</span><button class="btn sm" data-action="disarm">Cancelar</button></div>`:'';
  $('#nav').innerHTML=ROUTES.map(([id,l,ic])=>`${NAVG[id]?`<div class="nav-g">${NAVG[id]}</div>`:''}<a href="#${id}" ${id===cur?'aria-current="page"':''}>${I[ic]}<span class="t">${l}</span>${id==='reservaciones'&&pending?`<span class="count">${pending}</span>`:''}${id==='recordatorios'&&calls?`<span class="count">${calls}</span>`:''}${id==='whatsapp'&&WAI&&WAI.newChats?`<span class="count">${WAI.newChats}</span>`:''}</a>`).join('');
 }
@@ -917,6 +926,7 @@ function render(){
  const v=route();
  $('#page').innerHTML=VIEWS[v]();
  if(v==='plano'){bindPlan();svAttach()}
+ if(v==='diseno')bindPlan();
  if(v==='recordatorios'&&U.editAuto)bindEditor();
 }
 window.addEventListener('hashchange',()=>{closeOverlay();window.scrollTo(0,0);render()});
@@ -957,21 +967,33 @@ VIEWS.hoy=()=>{
  </div>`;
 };
 
+VIEWS.diseno=()=>{U.edit=true;U.selTable=U.selTable&&TB(U.selTable)?U.selTable:null;return VIEWS.plano()};
 VIEWS.plano=()=>{
- const unassigned=S.reservations.filter(r=>r.day===0&&!r.tableId&&svcOf(r)===U.service&&![...INACTIVE,'terminada'].includes(r.status));
+ if(route()==='plano')U.edit=false;
+ U.pDay=Math.max(-30,Math.min(366,U.pDay||0));if(U.planView==='turnos')U.planView='plan';
+ const ed=U.edit,PDd=PD();
+ const unassigned=S.reservations.filter(r=>r.day===PDd&&!r.tableId&&svcOf(r)===U.service&&![...INACTIVE,'terminada'].includes(r.status));
  const range=U.service==='cena'?[toMin('17:00'),toMin('23:30')]:[toMin('14:00'),toMin('17:30')];
  if(U.now<range[0]||U.now>range[1])U.now=U.service==='cena'?toMin('20:00'):toMin('15:00');
  const tabs=ACT();const st=tabs.map(t=>tableState(t));
  const cnt=k=>st.filter(x=>x.s===k).length;
- return `<div class="head"><div><h1>Plano del restaurante</h1><p>${U.edit?'Modo edición: arrastra una mesa para moverla, haz clic en ella para modificarla. Las reservaciones no se muestran.':'Haz clic en una mesa para gestionarla. Arrastra una reservación a una mesa para asignarla.'}</p></div>
-  <div class="row">${U.edit?'':`<div class="seg" role="group" aria-label="Vista"><button data-action="pv" data-v="plan" aria-pressed="${U.planView==='plan'}">Plano</button><button data-action="pv" data-v="tl" aria-pressed="${U.planView==='tl'}">Agenda</button><button data-action="pv" data-v="turnos" aria-pressed="${U.planView==='turnos'}">Turnos</button></div>`}
-  ${U.planView==='plan'?`<button class="btn ${U.edit?'primary':''}" data-action="edit-plan">${I.edit} ${U.edit?'Terminar':'Editar el plano'}</button>`:''}</div></div>
- ${U.edit?'':`<div class="card" style="padding:12px 16px"><div class="row" style="gap:16px">
-  <label class="slider" for="nowSlider"><span class="label">Hora</span><input id="nowSlider" type="range" min="${range[0]}" max="${range[1]}" step="15" value="${U.now}"><output id="nowOut" class="tnum">${fmt(U.now)}</output></label>
+ const dl=dayLabel(PDd).replace(/^./,x=>x.toUpperCase());
+ const head=ed?`<div class="head"><div><h1>Diseño del plano</h1><p>Arrastra una mesa para moverla, haz clic en ella para modificarla. Los cambios se guardan solos.</p></div><a class="btn primary" href="#plano">${I.plan} Ver el plano</a></div>`
+ :`<div class="head"><div><h1>Plano del restaurante</h1><p>Toca una mesa para gestionarla. Arrastra una reservación a una mesa para asignarla.</p></div>
+  <div class="row rb-headr"><div class="seg rb-view" role="group" aria-label="Vista"><button data-action="pv" data-v="plan" aria-pressed="${U.planView==='plan'}">${I.plan} Plano</button><button data-action="pv" data-v="tl" aria-pressed="${U.planView==='tl'}">${RI.list} Agenda</button></div>
+  <button class="btn primary" data-action="new-resa" data-date="${dayToISO(PDd)}">${I.plus} Nueva reservación</button></div></div>
+ <div class="rbar pbar"><div class="rbar-dates">
+   <button class="btn rb-arrow" data-action="p-day" data-v="-1" aria-label="Día anterior" ${U.pDay<=-30?'disabled':''}>${RI.prev}</button>
+   <label class="rb-d pb-d"><span>Día</span><input type="date" data-action="pdate" value="${dayToISO(PDd)}" min="${dayToISO(-30)}" max="${dayToISO(366)}"></label>
+   <button class="btn rb-arrow" data-action="p-day" data-v="1" aria-label="Día siguiente" ${U.pDay>=366?'disabled':''}>${RI.next}</button>
+   <button class="btn pb-today" data-action="p-day" data-v="0" ${PDd===0?'disabled':''}>Hoy</button></div>
+  <label class="slider pb-slider" for="nowSlider"><span class="label">Hora</span><input id="nowSlider" type="range" min="${range[0]}" max="${range[1]}" step="15" value="${U.now}"><output id="nowOut" class="tnum">${fmt(U.now)}</output></label>
   <div class="legend"><span><i style="border-color:var(--free);background:var(--free-bg)"></i>Libre ${cnt('free')}</span><span><i style="border-color:var(--res);background:var(--res-bg)"></i>Reservada ${cnt('res')}</span><span><i style="border-color:var(--occ);background:var(--occ-bg)"></i>Ocupada ${cnt('occ')}</span><span><i style="border-color:var(--warn);background:var(--warn-bg)"></i>Con retraso ${cnt('late')}</span></div>
- </div></div>`}
+ </div>
+ <p class="r-sum">${esc(dl)}${PDd===0?' (hoy)':PDd===1?' (mañana)':''} · ${U.service==='cena'?'cena':'comida'} · ${st.filter(x=>x.r).length} ${plural(st.filter(x=>x.r).length,'mesa con grupo','mesas con grupo')} a las ${fmt(U.now)}</p>`;
+ return `${head}
  <div class="plan-layout ${U.edit?'editing':''}">
-  <div style="min-width:0">${U.edit?floorHtml(tabs,st):U.planView==='plan'?svHtml():U.planView==='tl'?timelineHtml():turnosHtml()}</div>
+  <div style="min-width:0">${U.edit?floorHtml(tabs,st):U.planView==='plan'?svHtml():timelineHtml()}</div>
   <div class="card" id="planSide">${(()=>{const sel=U.selTable&&S.tables.find(t=>t.id===U.selTable);if(U.edit)return sel?editPanel(sel):tableList();if(U.planView==='plan')return queueHtml(unassigned);return sel&&sel.active?tablePanel(sel):queueHtml(unassigned)})()}</div>
  </div>`;
 };
@@ -1003,7 +1025,7 @@ function timelineHtml(){
  const hours=[];for(let i=0;i<14;i++)hours.push(fmt(start+i*30));
  const pct=m=>((m-start)/span*100);
  return `<div class="plan-scroll" style="padding:0 12px 12px"><div class="tl"><div class="tl-head"><div></div><div class="tl-hours">${hours.map(h=>`<span>${h}</span>`).join('')}</div></div>
-  ${ACT().map(t=>{const rs=S.reservations.filter(r=>r.day===0&&r.tableId===t.id&&svcOf(r)===svc&&!INACTIVE.includes(r.status));
+  ${ACT().map(t=>{const rs=S.reservations.filter(r=>r.day===PD()&&r.tableId===t.id&&svcOf(r)===svc&&!INACTIVE.includes(r.status));
    return `<div class="tl-row"><div class="lab">${esc(t.label)} <span class="muted small">${t.min}-${t.seats}p</span></div><div class="tl-track">
     ${U.now>=start&&U.now<=start+span?`<span class="tl-now" style="left:${pct(U.now)}%"></span>`:''}
     ${SL(t).filter(h=>!rs.some(r=>r.time===h)).map(h=>`<div class="tl-bar tl-free" data-action="new-resa" data-table="${t.id}" data-time="${h}" title="Reservar la mesa ${esc(t.label)} a las ${h}" style="left:${pct(toMin(h))}%;width:${dur({})/span*100}%">${h} libre</div>`).join('')}
@@ -1013,7 +1035,7 @@ function timelineHtml(){
 }
 function turnosHtml(){
  return `<div class="notice small" style="margin-bottom:10px">La hoja de turnos de hoy, como la de papel: cada mesa tiene sus horarios. Toca «Reservar» en un turno libre.</div>`+[['Interior','Mesas · adentro'],['Terraza','Mesas · afuera']].map(([z,l])=>{
-  const rows=ACT().filter(t=>t.zone===z).flatMap(t=>SL(t).map(h=>({t,h,r:S.reservations.find(r=>r.day===0&&r.tableId===t.id&&r.time===h&&!INACTIVE.includes(r.status))}))).sort((a,b)=>a.h.localeCompare(b.h)||numSort(a.t,b.t));
+  const rows=ACT().filter(t=>t.zone===z).flatMap(t=>SL(t).map(h=>({t,h,r:S.reservations.find(r=>r.day===PD()&&r.tableId===t.id&&r.time===h&&!INACTIVE.includes(r.status))}))).sort((a,b)=>a.h.localeCompare(b.h)||numSort(a.t,b.t));
   return `<h2 style="margin-top:6px">${l}</h2><div class="card turnos" style="padding:4px 14px;margin-bottom:16px">
   ${rows.map(({t,h,r})=>{const past=toMin(h)+dur({})<=U.now;const head=`<span class="tnum"><b>${h}</b><div class="small muted">Mesa <b style="color:var(--ink)">${esc(t.label)}</b></div></span>`;
    if(r){const c=C(r.contactId);return `<div class="it click" data-action="open-contact" data-id="${c.id}">${head}<span style="min-width:0"><b>${esc(fullName(c))}</b> <span style="white-space:nowrap">· ${r.covers} p.</span><div class="small muted tnum">${esc(c.phone)}</div></span>${statusPill(r.status)}</div>`}
@@ -1021,7 +1043,7 @@ function turnosHtml(){
   </div>`}).join('');
 }
 function queueHtml(list){
- const rs=S.reservations.filter(r=>r.day===0&&svcOf(r)===U.service);const act=rs.filter(r=>!INACTIVE.includes(r.status));
+ const rs=S.reservations.filter(r=>r.day===PD()&&svcOf(r)===U.service);const act=rs.filter(r=>!INACTIVE.includes(r.status));
  return `<div class="row" style="justify-content:space-between"><h2 style="margin:0">Por asignar</h2>${list.length?`<button class="btn sm" data-action="auto-place">${I.magic} Asignar auto</button>`:''}</div>
  <p class="small muted">${list.length?'Arrastra a una mesa, o toca una reservación y luego una mesa.':'Todas las reservaciones de este servicio tienen mesa.'}</p>
  <div class="queue">${list.map(r=>{const c=C(r.contactId);return `<div class="qi ${U.armed===r.id?'armed':''}" draggable="true" data-resa="${r.id}" role="button" tabindex="0"><span class="t tnum">${r.time}</span><div style="min-width:0"><b>${esc(fullName(c))}</b><div class="small muted">${esc(r.note||r.source)}</div></div><span class="c tnum">${r.covers} p.</span></div>`}).join('')}</div>
@@ -1085,7 +1107,7 @@ function swapPick(r,from){const L=swapTargets(r);
  <div class="row" style="gap:6px"><button class="btn sm ghost" data-action="swap-cancel">Cancelar</button></div></div>`}
 function tablePanel(t){
  const s=tableState(t);
- const rs=S.reservations.filter(r=>r.day===0&&r.tableId===t.id&&svcOf(r)===U.service).sort((a,b)=>toMin(a.time)-toMin(b.time));
+ const rs=S.reservations.filter(r=>r.day===PD()&&r.tableId===t.id&&svcOf(r)===U.service).sort((a,b)=>toMin(a.time)-toMin(b.time));
  const label={free:['free','Libre'],res:['res','Reservada'],late:['warn','Con retraso'],occ:['occ','Ocupada']}[s.s];
  return `<div class="row"><h2 style="margin:0">Mesa ${esc(t.label)}</h2><span class="pill p-${label[0]}">${label[1]}</span><button class="xbtn" data-action="close-table" aria-label="Cerrar">×</button></div>
  <div class="small muted">${t.zone} · ${t.min} a ${t.seats} personas${t.bench?' · junto al sillón':''}${t.walkin?' · solo sin reservación, no se reserva en línea':''}</div>
@@ -1098,7 +1120,7 @@ function tablePanel(t){
   <button class="btn sm ghost danger" data-action="res-cancel" data-id="${s.r.id}">Cancelar reservación</button></div>`})():''}
  ${(()=>{const mr=U.move&&rs.find(r=>r.id===U.move);return mr?movePick(mr,t):''})()}
  ${(()=>{const sr=U.swap&&rs.find(r=>r.id===U.swap);return sr?swapPick(sr,t):''})()}
- ${s.s==='free'&&U.walkinFor===t.id?`<div class="walkin-pick"><b>¿Cuántas personas?</b><div class="nums">${Array.from({length:t.seats},(_,i)=>i+1).map(n=>`<button class="btn ${n>=t.min?'':'dim'}" data-action="walkin-go" data-n="${n}">${n}</button>`).join('')}</div><button class="btn sm ghost" data-action="walkin-cancel">Cancelar</button></div>`:s.s==='free'?(t.walkin?`<div class="row"><button class="btn primary sm" data-action="walkin">Cliente sin reservación</button></div>`:`<div class="row"><button class="btn primary sm" data-action="new-resa" data-table="${t.id}">${I.plus} Reservar esta mesa</button><button class="btn sm" data-action="walkin">Cliente sin reservación</button></div>`):''}
+ ${s.s==='free'&&U.walkinFor===t.id?`<div class="walkin-pick"><b>¿Cuántas personas?</b><div class="nums">${Array.from({length:t.seats},(_,i)=>i+1).map(n=>`<button class="btn ${n>=t.min?'':'dim'}" data-action="walkin-go" data-n="${n}">${n}</button>`).join('')}</div><button class="btn sm ghost" data-action="walkin-cancel">Cancelar</button></div>`:s.s==='free'&&PD()!==0?(t.walkin?'':`<div class="row"><button class="btn primary sm" data-action="new-resa" data-table="${t.id}" data-date="${dayToISO(PD())}">${I.plus} Reservar esta mesa</button></div>`):s.s==='free'?(t.walkin?`<div class="row"><button class="btn primary sm" data-action="walkin">Cliente sin reservación</button></div>`:`<div class="row"><button class="btn primary sm" data-action="new-resa" data-table="${t.id}">${I.plus} Reservar esta mesa</button><button class="btn sm" data-action="walkin">Cliente sin reservación</button></div>`):''}
  ${SL(t).length?`<h3 style="margin-top:6px">Turnos de hoy</h3>
  <div class="panel-list small">${[...SL(t).map(h=>({h,r:rs.find(r=>r.time===h&&!INACTIVE.includes(r.status))})),...rs.filter(r=>!SL(t).includes(r.time)||INACTIVE.includes(r.status)).map(r=>({h:r.time,r}))].sort((a,b)=>a.h.localeCompare(b.h)).map(({h,r})=>r?`<div class="it"><span class="tnum"><b>${h}</b> ${esc(fullName(C(r.contactId)))} · ${r.covers}p</span><span class="row" style="gap:6px">${statusPill(r.status)}${[...INACTIVE,'terminada'].includes(r.status)||(s.r&&s.r.id===r.id)?'':`<button class="btn sm ghost" data-action="move-start" data-id="${r.id}">Mover</button>`}</span></div>`:`<div class="it ${toMin(h)+dur({})<=U.now?'slot-past':''}"><span class="tnum"><b>${h}</b> <span class="muted">Libre</span></span>${toMin(h)+dur({})<=U.now?'':`<button class="btn sm" data-action="new-resa" data-table="${t.id}" data-time="${h}">Reservar</button>`}</div>`).join('')}</div>`:''}
  ${SL(t).length?'':`<h3 style="margin-top:6px">Reservaciones de ${U.service==='cena'?'la cena':'la comida'}</h3>
@@ -1135,8 +1157,8 @@ function resBar(){const pr=rPreset(),wk=U.rV==='semana',q=(v,l)=>`<button data-a
    <button class="btn rb-arrow" data-action="r-shift" data-v="1" aria-label="${wk?'Semana siguiente':'Periodo siguiente'}" ${U.rB>=R_MAX?'disabled':''}>${RI.next}</button>
   </div>
   <div class="seg rb-quick" role="group" aria-label="Accesos rápidos">${q('hoy','Hoy')}${q('manana','Mañana')}${q('semana','Esta semana')}${q('hist','Historial')}</div>
-  <div class="seg rb-view" role="group" aria-label="Vista"><button data-action="r-view" data-v="lista" aria-pressed="${!wk}">${RI.list} Lista</button><button data-action="r-view" data-v="semana" aria-pressed="${wk}">${RI.week} Semana</button></div>
  </div>`}
+const resViewSeg=()=>{const wk=U.rV==='semana';return `<div class="seg rb-view" role="group" aria-label="Vista"><button data-action="r-view" data-v="lista" aria-pressed="${!wk}">${RI.list} Lista</button><button data-action="r-view" data-v="semana" aria-pressed="${wk}">${RI.week} Semana</button></div>`};
 function rSummary(rs){const act=rs.filter(r=>!INACTIVE.includes(r.status)),pers=act.reduce((s,r)=>s+r.covers,0);
  const f=(d,o)=>new Date(dayToISO(d)+'T12:00:00Z').toLocaleDateString('es-MX',{timeZone:'UTC',...o});
  const pr=rPreset(),cnt=`${act.length} ${plural(act.length,'reservación','reservaciones')} · ${pers} ${plural(pers,'persona','personas')}`;
@@ -1213,7 +1235,7 @@ const resTable=list=>`<div class="tablewrap stackable resa-cards"><table class="
 VIEWS.reservaciones=()=>{
  rNorm();
  const a=U.rA,b=U.rB,rs=S.reservations.filter(r=>r.day>=a&&r.day<=b);
- const head=`<div class="head"><div><h1>Reservaciones</h1></div><button class="btn primary" data-action="new-resa">${I.plus} Nueva reservación</button></div>${resBar()}<p class="r-sum">${esc(rSummary(rs))}</p>`;
+ const head=`<div class="head"><div><h1>Reservaciones</h1></div><div class="row rb-headr">${resViewSeg()}<button class="btn primary" data-action="new-resa">${I.plus} Nueva reservación</button></div></div>${resBar()}<p class="r-sum">${esc(rSummary(rs))}</p>`;
  const tip=`<div class="notice">Las reservaciones del sitio web llegan aquí solas. Para avisar al cliente, toca <b>Confirmación</b> (o <b>Recordatorio</b> el mismo día): WhatsApp se abre con el mensaje listo, solo hay que tocar Enviar. Los textos se cambian en <a href="#recordatorios">Recordatorios</a>.</div>`;
  if(U.rV==='semana')return head+weekGrid([...Array(7)].map((_,i)=>a+i))+`<p class="small muted">Toca un nombre para ver la ficha del cliente, o el día para verlo en lista con mesa y estado.</p>`;
  if(a===b){const day=rs.sort((x,y)=>toMin(x.time)-toMin(y.time)),g1=day.filter(r=>svcOf(r)==='comida'),g2=day.filter(r=>svcOf(r)==='cena');
@@ -1753,7 +1775,7 @@ function svApi(){return{
  waitClick:()=>{U.selTable=null;if(!SV.fs){U.svWait=false;render();$('#waitbar')?.scrollIntoView({behavior:'smooth',block:'center'});return}U.svWait=!U.svWait;render()},
  fullscreen:()=>{SV.fs=!SV.fs;SV.wrap.classList.toggle('fs',SV.fs);SV.wrap.querySelector('.sv-exit').hidden=!SV.fs;if(!SV.fs&&U.svWait){U.svWait=false;render()}try{if(SV.fs&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!SV.fs&&document.fullscreenElement)document.exitFullscreen()}catch(_){}setTimeout(()=>SV.mod&&SV.mod.resize(),60)}
 }}
-function svHtml(){return `<div id="svSlot" class="sv-slot"></div>${waitBar()}`}
+function svHtml(){return `<div id="svSlot" class="sv-slot"></div>${PD()===0?waitBar():''}`}
 function svCard(){const sel=U.selTable&&TB(U.selTable);
  if(sel&&sel.active)return tablePanel(sel);
  if(U.svWait)return `<div class="row"><h2 style="margin:0">Entrada · lista de espera</h2><button class="xbtn" data-action="close-table" aria-label="Cerrar">×</button></div>${waitBar()}`;
@@ -1851,6 +1873,7 @@ document.addEventListener('click',e=>{
    if(tb)assign(nr,tb);
    save();closeOverlay();toast(`Reservación creada para ${fullName(C(contactId))}.`);render();break}
   case 'open-contact':contactDrawer(id);break;
+  case 'p-day':U.pDay=+b.dataset.v===0?0:(U.pDay||0)+(+b.dataset.v);U.selTable=null;U.move=null;U.swap=null;render();break;
   case 'pv':U.planView=b.dataset.v;U.edit=false;render();break;
   case 'svc':U.service=b.dataset.v;U.selTable=null;U.now=U.service==='cena'?toMin('20:00'):toMin('15:00');render();break;
   case 'edit-plan':U.edit=!U.edit;U.selTable=null;if(!U.edit)toast('Plano guardado');render();break;
@@ -1962,6 +1985,7 @@ document.addEventListener('change',e=>{
  if(a==='set-status'){const r=S.reservations.find(x=>x.id===id);r.status=el.value;save();toast(`Estado: ${el.value}`);render()}
  if(a==='rdate'&&el.value){const n=isoToDay(el.value);if(U.rV==='semana'){U.rA=n;U.rB=n}else{U.rB=Math.max(n,U.rB);U.rA=n}render();return}
  if(a==='rdate2'&&el.value){const n=isoToDay(el.value);if(U.rV==='semana'){U.rA=n;U.rB=n}else{U.rB=n;if(n<U.rA)U.rA=n}render();return}
+ if(a==='pdate'&&el.value){U.pDay=isoToDay(el.value);U.selTable=null;render();return}
  if(a==='set-table'){const r=S.reservations.find(x=>x.id===id);if(!el.value){r.tableId=null;save()}else assign(r,el.value);render()}
  if(a==='role'){api(`/api/accounts/${id}`,{method:'PATCH',body:{role:el.value}}).then(()=>{toast('Rol actualizado');loadAccounts()}).catch(()=>toast('No se pudo cambiar el rol'))}
  if(a==='price'){curMenu().cats[el.dataset.c].items[el.dataset.i].p=Math.max(0,+el.value||0);save();render()}
