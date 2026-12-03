@@ -572,4 +572,26 @@ table.list{width:100%;border-collapse:collapse;min-width:640px}
 .wz-nav .btn{min-height:44px;padding-inline:18px}
 @media (max-width:520px){.wz-prog span{display:none}.wz-quick{grid-template-columns:repeat(5,1fr)}.wz-sum{grid-template-columns:1fr}}
 .wk-kb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}.wk-kb i{width:10px}.wk-kb b{min-width:1.2em;text-align:center}
+
+/* Reservaciones: todo el encabezado en una sola línea en PC */
+.rtop{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin:0 0 14px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.rtop .rt-h{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.rtop .rbar{display:contents}
+.rtop .rbar-dates{gap:4px;flex:none}
+.rtop .rb-arrow{width:32px;height:36px}
+.rtop .rb-d{height:36px;padding:0 4px 0 8px;gap:6px}
+.rtop .rb-d span{font-size:.62rem}
+.rtop .rb-d input{height:34px;width:7.9em;font-size:.88rem}
+.rtop .seg{height:36px;flex:none}
+.rtop .rb-quick button{padding:0 9px;font-size:.86rem}
+.rtop .rb-view{margin-left:auto}
+.rtop .rb-view button{padding:0 9px}
+.rtop .rb-view .rv-l{display:none}
+.rtop .rt-new{height:36px;min-height:36px;padding:0 12px;flex:none;gap:6px}
+.rtop .rt-nl{display:none}
+@media (min-width:1380px){.rtop .rb-view .rv-l{display:inline}}
+@media (min-width:1560px){.rtop .rt-nl{display:inline}}
+@media (max-width:1060px){.rtop{flex-wrap:wrap}}
+@media (max-width:1180px){.rtop .rb-d span{display:none}.rtop .rb-d input{width:7.4em;font-size:.84rem}.rtop .rb-quick button{padding:0 7px;font-size:.82rem}.rtop .rb-view button{padding:0 7px}.rtop .rb-arrow{width:28px}}
+@media (max-width:860px){.rtop{flex-wrap:wrap;padding:8px}.rtop .rbar{display:contents}.rtop .rbar-dates{width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 36px}.rtop .rb-d span{display:block}.rtop .rb-d input{width:100%}.rtop .rb-quick{width:100%;height:40px}.rtop .rb-view{margin-left:0;flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}.rtop .rb-view .rv-l{display:inline}.rtop .rb-view button{padding:0 4px;font-size:.84rem;gap:4px}.rtop .rb-view svg{width:14px;height:14px}.rtop .rt-new{display:none}}
 </style>

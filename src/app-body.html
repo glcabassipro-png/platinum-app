@@ -712,7 +712,7 @@ function resBar(){const pr=rPreset(),wk=U.rV==='semana',q=(v,l)=>`<button data-a
   </div>
   <div class="seg rb-quick" role="group" aria-label="Accesos rápidos">${q('hoy','Hoy')}${q('manana','Mañana')}${q('semana','Esta semana')}${q('hist','Historial')}</div>
  </div>`}
-const resViewSeg=()=>{const b=(v,ic,l)=>`<button data-action="r-view" data-v="${v}" aria-pressed="${U.rV===v}">${ic} <span class="rv-l">${l}</span></button>`;return `<div class="seg rb-view" role="group" aria-label="Vista">${b('plano',I.plan,'Plano')}${b('agenda',RI.agenda,'Agenda')}${b('lista',RI.list,'Lista')}${b('semana',RI.week,'Semana')}</div>`};
+const resViewSeg=()=>{const b=(v,ic,l)=>`<button data-action="r-view" data-v="${v}" aria-pressed="${U.rV===v}" title="${l}" aria-label="${l}">${ic} <span class="rv-l">${l}</span></button>`;return `<div class="seg rb-view" role="group" aria-label="Vista">${b('plano',I.plan,'Plano')}${b('agenda',RI.agenda,'Agenda')}${b('lista',RI.list,'Lista')}${b('semana',RI.week,'Semana')}</div>`};
 function rSummary(rs){const act=rs.filter(r=>!INACTIVE.includes(r.status)),pers=act.reduce((s,r)=>s+r.covers,0);
  const f=(d,o)=>new Date(dayToISO(d)+'T12:00:00Z').toLocaleDateString('es-MX',{timeZone:'UTC',...o});
  const pr=rPreset(),cnt=`${act.length} ${plural(act.length,'reservación','reservaciones')} · ${pers} ${plural(pers,'persona','personas')}`;
@@ -790,7 +790,7 @@ VIEWS.reservaciones=()=>{
  if(isPlan()&&U.rA!==U.rB){U.autoFrom=U.rV;U.rV='lista'}else if(U.rV==='lista'&&U.autoFrom&&U.rA===U.rB&&rPreset()!=='hist'){U.rV=U.autoFrom;U.autoFrom=null}
  rNorm();U.edit=false;
  const a=U.rA,b=U.rB,rs=S.reservations.filter(r=>r.day>=a&&r.day<=b);
- const top=`<div class="head"><div><h1>Reservaciones</h1></div><div class="row rb-headr">${resViewSeg()}<button class="btn primary" data-action="new-resa" ${a===b&&a>0?`data-date="${dayToISO(a)}"`:''}>${I.plus} <span class="rv-l">Nueva reservación</span></button></div></div>${resBar()}`;
+ const top=`<div class="rtop"><h1 class="rt-h">Reservaciones</h1>${resBar()}${resViewSeg()}<button class="btn primary rt-new" data-action="new-resa" ${a===b&&a>0?`data-date="${dayToISO(a)}"`:''} title="Nueva reservación" aria-label="Nueva reservación">${I.plus}<span class="rt-nl">Nueva reservación</span></button></div>`;
  if(isPlan()){U.pDay=a;U.planView=U.rV==='agenda'?'tl':'plan';return top+planBody()}
  const head=top+`<p class="r-sum">${esc(rSummary(rs))}</p>`;
  const tip=`<div class="notice">Las reservaciones del sitio web llegan aquí solas. Para avisar al cliente, toca <b>Confirmación</b> (o <b>Recordatorio</b> el mismo día): WhatsApp se abre con el mensaje listo, solo hay que tocar Enviar. Los textos se cambian en <a href="#recordatorios">Recordatorios</a>.</div>`;
