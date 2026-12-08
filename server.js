@@ -327,14 +327,22 @@ function rateOk(ip) {
 }
 
 /* ---------- static ---------- */
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.mp4': 'video/mp4' };
 function serveFile(res, rel) {
   const p = path.normalize(path.join(PUBLIC, rel));
   if (!p.startsWith(PUBLIC)) return send(res, 403, 'forbidden');
   fs.stat(p, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'not found');
     const ext = path.extname(p).toLowerCase();
-    res.writeHead(200, { 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': ext === '.html' || ext === '.json' ? 'no-cache' : 'public, max-age=604800', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin' });
+    const hd = { 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': ext === '.html' || ext === '.json' ? 'no-cache' : 'public, max-age=604800', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'accept-ranges': 'bytes' };
+    const rm = /^bytes=(\d*)-(\d*)$/.exec(String(res.req && res.req.headers.range || ''));
+    if (rm && (rm[1] || rm[2])) {
+      let a = rm[1] ? +rm[1] : Math.max(0, st.size - +rm[2]); let b = rm[1] && rm[2] ? Math.min(+rm[2], st.size - 1) : st.size - 1;
+      if (a > b || a >= st.size) { res.writeHead(416, { 'content-range': 'bytes */' + st.size }); return res.end(); }
+      res.writeHead(206, Object.assign(hd, { 'content-range': `bytes ${a}-${b}/${st.size}`, 'content-length': b - a + 1 }));
+      return fs.createReadStream(p, { start: a, end: b }).pipe(res);
+    }
+    res.writeHead(200, Object.assign(hd, { 'content-length': st.size }));
     fs.createReadStream(p).pipe(res);
   });
 }
@@ -345,7 +353,7 @@ async function handle(req, res) {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-  if (p === '/healthz') return send(res, 200, 'ok v26');
+  if (p === '/healthz') return send(res, 200, 'ok v27');
 
   /* public API */
   if (p === '/api/public/site' && m === 'GET') {

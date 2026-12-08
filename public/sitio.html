@@ -2,7 +2,7 @@
 <title>Platinum Kosher Website</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Cormorant+Garamond:wght@600;700&family=Lato:wght@300;400;700;900&family=Heebo:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Average&family=Lato:ital,wght@0,400;0,700;1,500&family=Noto+Sans+JP:wght@300&family=Heebo:wght@400;500;700&display=swap">
 <style>
 /* Layout: black header + tiled hero (the dining room's star floor tiles), stacked sections, booking as a 4-step card. Single dark look, like the current site. */
 :root{
@@ -168,6 +168,88 @@ html[lang="he"] footer h3{letter-spacing:0}
   .days{grid-template-columns:repeat(4,minmax(0,1fr))}
   .grid2{grid-template-columns:1fr}
 }
+/* ===== Estilo del sitio anterior (pedido del cliente, 08/12): letra Average, negro + blanco, verde salvia, tarjetas con borde, videos ===== */
+:root{--gold:#4A6C59;--gold-ink:#fff;--green:#4A6C59;--ink:#111;--muted:#3F3F3F;--line:#DADADA;--panel:#F7F7F7;--panel-2:#F3F3F3;
+  --f-display:"Average",Georgia,serif;--f-serif:"Average",Georgia,serif;--f-body:"Average",Georgia,serif}
+header,footer{--gold:#9CC2AB;--gold-ink:#0E0E10;--muted:#BDBDBD}
+body{font-size:17px}
+h1,h2{-webkit-text-stroke:0;letter-spacing:0}
+h1,h3,.item b,.faq summary{font-weight:700}
+h3{letter-spacing:0}
+nav.main a{font-family:var(--f-body);font-weight:400;font-size:1.18rem;text-transform:none;letter-spacing:.01em;color:#fff;opacity:.85}
+nav.main a:hover,nav.main a[aria-current="page"]{opacity:1;color:#fff}
+nav.main a[aria-current="page"]{box-shadow:inset 0 -2px 0 #9CC2AB}
+.langs button{font-family:var(--f-body)}
+.btn{border-radius:2px;font-family:var(--f-body);font-weight:400;font-size:1.06rem;text-transform:none;letter-spacing:.02em;border-color:var(--green);color:var(--green);padding:12px 22px}
+.btn.gold{background:var(--green);border-color:var(--green);color:#fff}
+.btn.gold:hover{filter:brightness(1.12)}
+.btn.wa{color:#05210F;border-color:var(--wa)}
+footer .btn,header .btn{color:#fff;border-color:#555}
+.eyebrow{font-family:var(--f-body);font-weight:400;font-size:.9rem;letter-spacing:.16em;color:var(--green)}
+.kosher{border-radius:2px;font-family:var(--f-body);font-weight:400;font-size:.95rem;text-transform:none;letter-spacing:.02em;border-color:var(--green);color:var(--green)}
+.card,.tile-art,.cal,.choice,.kb-row,input,textarea,.cal-d,.kb-b,.cal-nav{border-radius:4px}
+.choice[aria-pressed="true"]{background:rgba(74,108,89,.1)}
+/* Portada: blanca, sin imagen oscura (el video va arriba) */
+.hero{--bg:#fff;--ink:#111;--muted:#3F3F3F;--line:#DADADA;--gold:#4A6C59;color-scheme:light;background:#fff;color:#111}
+.hero-bg,.hero::after,.hero canvas{display:none}
+.hero .wrap{padding-block:clamp(40px,6vw,72px)}
+.hero h1{font-size:clamp(2rem,4.4vw,3.2rem);max-width:22ch}
+/* Video principal arriba, y en ventanita abajo a la derecha al bajar */
+.vtop{background:#000}
+.vtop[hidden]{display:none}
+.vslot{position:relative;max-width:1170px;margin:0 auto;aspect-ratio:16/9;max-height:calc(100vh - 90px);max-height:calc(100svh - 90px)}
+.vbox{position:absolute;inset:0;background:#000;overflow:hidden}
+.vbox video{width:100%;height:100%;object-fit:cover;display:block}
+.vsound{position:absolute;top:12px;inset-inline-start:12px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 12px;font-size:.9rem;cursor:pointer}
+.vsound svg{width:16px;height:16px}
+.vclose{display:none;position:absolute;top:6px;inset-inline-end:6px;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:#111;color:#fff;font-size:1.1rem;line-height:1;cursor:pointer;z-index:2}
+.vtop.pip .vbox{position:fixed;inset:auto;inset-inline-end:calc(18px + env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:300px;height:169px;z-index:20;border-radius:8px;box-shadow:0 10px 34px rgba(0,0,0,.45)}
+.vtop.pip .vclose{display:grid;place-items:center}
+.vtop.pip .vsound{top:auto;bottom:8px;padding:4px 10px;font-size:.78rem}
+/* Menú: banda negra con iconos verdes, tarjetas con borde en una columna */
+.catband{background:#000;position:sticky;top:calc(env(safe-area-inset-top,0px) + 70px);z-index:5;border-bottom:1px solid #222}
+.catband .cat-nav{position:static;background:transparent;display:flex;gap:4px;justify-content:center;overflow-x:auto;padding-block:12px;scrollbar-width:none}
+.catband .cat-nav::-webkit-scrollbar{display:none}
+.catband .cat-nav a{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;padding:0 6px;min-width:84px;color:#fff;font-size:.9rem;font-weight:400;letter-spacing:0;opacity:.92}
+.catband .cat-nav a:hover{opacity:1;color:#fff}
+.catband .cat-nav i{width:50px;height:50px;border-radius:50%;background:var(--green);display:grid;place-items:center}
+.catband .cat-nav img{width:28px;height:28px;display:block}
+.tabs button{border-radius:2px;font-family:var(--f-body);font-weight:400;font-size:1.06rem;text-transform:none;letter-spacing:.02em}
+.tabs button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+.mcat{scroll-margin-top:190px;margin-top:44px}
+.mcat h2{text-align:center;border:0;font-size:2rem;padding-bottom:0;margin-bottom:2px}
+.mcat .note{text-align:center;font-style:italic;color:var(--muted);font-size:1rem;margin-bottom:10px}
+.items{grid-template-columns:1fr;gap:14px;max-width:880px;margin:14px auto 0}
+.item{border:1px solid var(--line);border-radius:2px;padding:18px 20px;align-items:center;background:#fff}
+.item b{font-size:1.4rem}
+.item small{font-size:1rem;color:var(--muted);margin-top:4px}
+.item .price{display:block;margin-top:10px;color:var(--ink);font-weight:700;font-size:1.05rem}
+.item .pic{border-radius:4px}
+.dvid{display:flex;justify-content:center;padding:6px 0}
+.dvid video{width:min(340px,82vw);aspect-ratio:9/16;object-fit:cover;background:#000;display:block;border-radius:4px}
+@media (max-width:820px){
+  .catband{top:calc(env(safe-area-inset-top,0px) + 108px)}
+  .catband .cat-nav{justify-content:flex-start}
+  .catband .cat-nav a{min-width:70px;font-size:.8rem}
+  .catband .cat-nav i{width:44px;height:44px}
+  .mcat{scroll-margin-top:230px}
+  .item{padding:14px}
+  .item b{font-size:1.25rem}
+  .vtop.pip .vbox{width:180px;height:101px}
+}
+/* Tipografía del menú = exactamente la de Go High Level (relevada el 08/12 en platinum-kosher.com/food-menu) */
+.menu-h{text-align:center;font-family:"Average",Georgia,serif;font-size:32px;font-weight:700;line-height:1.3;color:#000}
+.catband .cat-nav a span{font-family:"Noto Sans JP",system-ui,sans-serif;font-size:12px;font-weight:300;line-height:1.4;color:#fff}
+.mcat h2{font-family:"Average",Georgia,serif;font-size:23px;font-weight:400;line-height:1.3;color:#000}
+.mcat .note{font-family:"Lato",system-ui,sans-serif;font-size:14px;font-weight:500;font-style:italic;line-height:1.3;color:#000}
+.items{gap:12px;max-width:1030px}
+.item{border:0;border-radius:0;box-shadow:0 0 2px 0 #707070;padding:25px 20px 20px;align-items:flex-start}
+.item b{display:block;font-family:"Average",Georgia,serif;font-size:25px;font-weight:900;line-height:1.3;color:#000}
+.item small{display:block;font-family:"Average",Georgia,serif;font-size:17px;font-weight:400;line-height:1.3;color:#000;margin-top:5px}
+.item .tag{display:block;margin-top:22px;font-size:17px;line-height:1.3}
+.item .price{display:block;margin-top:22px;font-family:"Average",Georgia,serif;font-size:17px;font-weight:700;line-height:1.3;color:#000}
+.item .pic{width:100px;height:100px;border-radius:5px;object-fit:cover}
+@media (max-width:820px){.item .pic{width:100px;height:100px}.item{padding:20px 16px 16px}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 
@@ -176,6 +258,7 @@ html[lang="he"] footer h3{letter-spacing:0}
   <nav class="main" id="nav"></nav>
   <div class="langs" role="group" aria-label="Language" id="langs"></div>
 </div></header>
+<div class="vtop" id="vtop" hidden><div class="vslot" id="vslot"><div class="vbox"><video id="mainVid" src="media/restaurante.mp4" poster="media/restaurante.jpg" autoplay muted loop playsinline preload="metadata"></video><button class="vsound" id="vsound" type="button"></button><button class="vclose" id="vclose" type="button" aria-label="Cerrar">×</button></div></div></div>
 <main id="page"></main>
 <footer><div class="wrap cols" id="foot"></div></footer>
 <a class="float-wa" id="floatWa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp"></a>
@@ -361,14 +444,14 @@ function home(){
 }
 function menu(){
  const L=t();
- const head=`<section style="border:0;padding-bottom:0"><div class="wrap stack"><span class="eyebrow">${L.sub}</span><h2>${L.menuTitle}</h2>
+ const head=`<section style="border:0;padding-bottom:0"><div class="wrap stack" style="align-items:center"><h1 class="menu-h">${L.menuTitle}</h1>
   <div class="tabs" role="group" aria-label="${L.menuTitle}">${Object.entries(L.menuTabs).map(([k,v])=>`<button data-act="mtab" data-v="${k}" aria-pressed="${menuTab===k}">${v}</button>`).join('')}</div></div></section>`;
  if(!MENU)return head+`<section><div class="wrap muted">${MENU_ERR?L.loadErr:L.loading}</div></section>`;
  const m=MENU.find(x=>x.id===menuTab)||MENU[0];
- return head+`<section style="padding-top:12px"><div class="wrap">
-  <nav class="cat-nav" aria-label="${L.menuTitle}">${m.cats.map((c,i)=>`<a href="#menu" data-act="jump" data-v="c${i}">${esc(c.name[lang])}</a>`).join('')}</nav>
+ return head+`<div class="catband"><nav class="cat-nav wrap" aria-label="${L.menuTitle}">${m.cats.map((c,i)=>`<a href="#menu" data-act="jump" data-v="c${i}"><i><img src="img/site/cat/${catIcon(m,c)}.png" alt=""></i><span>${esc(c.name[lang])}</span></a>`).join('')}</nav></div>
+ <section style="padding-top:12px"><div class="wrap">
   ${m.cats.map((c,i)=>`<div class="mcat" id="c${i}"><h2>${esc(c.name[lang])}</h2>${c.note[lang]?`<div class="note">${esc(c.note[lang])}</div>`:''}
-   <div class="items">${c.items.filter(it=>it.on!==false).map(it=>`<div class="item">${it.img?`<img class="pic" src="${it.img}" alt="" loading="lazy">`:''}<div class="txt"><b>${esc(it.n[lang])}</b> ${esc(it.tag||'')}${it.d[lang]?`<small>${esc(it.d[lang])}</small>`:''}</div><span class="price" dir="ltr">$${it.p??''}</span></div>`).join('')}</div></div>`).join('')}
+   <div class="items">${c.items.filter(it=>it.on!==false).map(it=>`<div class="item"><div class="txt"><b>${esc(it.n[lang])}</b>${it.d[lang]?`<small>${esc(it.d[lang])}</small>`:''}${it.tag?`<span class="tag">${esc(it.tag)}</span>`:''}<span class="price" dir="ltr">$${it.p??''}</span></div>${it.img?`<img class="pic" src="${it.img}" alt="" loading="lazy">`:''}</div>${dishVid(it)}`).join('')}</div></div>`).join('')}
   ${(m.foot[lang]||[]).map(f=>`<p class="foot-note">${esc(f)}</p>`).join('')}
  </div></section>`;
 }
@@ -417,6 +500,22 @@ function dayFmt(d,long){return d.toLocaleDateString(LOCALE[lang],long?{weekday:'
 function summary(){const L=t().b;const z={in:L.zin,out:L.zout,any:L.zany}[B.zone];
  return `<div class="summary"><span><bdi dir="ltr">${sizeLabel(B.size)}</bdi> ${L.people}${B.kids?` · ${B.kids} ${B.kids===1?L.kid1:L.kids.toLowerCase()}`:''}${B.babies?` · ${B.babies} ${B.babies===1?L.baby1:L.babies.toLowerCase()}`:''}</span><span>${z}</span>${B.day?`<span>${dayFmt(B.day)}</span>`:''}${B.time!=null&&B.step>2?`<span dir="ltr">${fmt(B.time)}</span>`:''}</div>`}
 
+/* ---------- Videos (los del sitio anterior) ---------- */
+const CAT_IC={'Salads':0,'Hummus':1,'Starter':2,'Starters':2,'Side Dish':3,'Extras':3,'Plates':4,'Burgers':5,'Steaks and Cuts':6,'Meat':6};
+function catIcon(m,c){const k=CAT_IC[c.name.en];return k!=null?k:m.id==='drinks'?7:4}
+const DISH_VID={'Arais':'arais','Double Burger':'burger','Steak Rib American':'steak'};
+function dishVid(it){const k=it.vid||DISH_VID[(it.n.en||'').trim()];return k?`<div class="dvid"><video src="media/plat-${k}.mp4" poster="media/plat-${k}.jpg" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video></div>`:''}
+const SND={es:['Activar sonido','Silenciar'],en:['Enable sound','Mute'],he:['הפעל קול','השתק']};
+const IC_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m23 9-6 6M17 9l6 6"/></svg>',IC_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
+let pipClosed=false,vidIn=true;
+function syncVid(){const vt=$('#vtop'),v=$('#mainVid');if(!vt||!v)return;const r=route();vt.hidden=r==='reservar';
+ $('#vsound').innerHTML=(v.muted?IC_OFF:IC_ON)+' '+SND[lang][v.muted?0:1];
+ const pip=!vt.hidden&&!vidIn&&!pipClosed;vt.classList.toggle('pip',pip);
+ if(vt.hidden||(!vidIn&&pipClosed))v.pause();else if(v.paused)v.play().catch(()=>{})}
+function initVid(){const slot=$('#vslot');if(!slot||!('IntersectionObserver' in window))return;
+ new IntersectionObserver(es=>{for(const e of es){vidIn=e.isIntersecting;if(vidIn)pipClosed=false;syncVid()}},{threshold:0.2}).observe(slot);
+ $('#vsound').addEventListener('click',()=>{const v=$('#mainVid');v.muted=!v.muted;if(!v.muted&&v.paused)v.play().catch(()=>{});syncVid()});
+ $('#vclose').addEventListener('click',()=>{pipClosed=true;syncVid()});}
 function render(){
  const L=t();
  document.documentElement.lang=lang;document.documentElement.dir=lang==='he'?'rtl':'ltr';
@@ -429,7 +528,7 @@ function render(){
   <div><h3>${L.footHours}</h3><dl class="hours">${hoursList().map(h=>`<dt>${h[0]}</dt><dd dir="ltr" style="text-align:start">${h[1]}</dd>`).join('')}</dl></div>
   <div><h3>${L.footFollow}</h3><p><a href="${IG}" target="_blank" rel="noopener">Instagram @platinum_kosher</a></p><p><a href="${waLink(L.waMsg)}" target="_blank" rel="noopener" dir="ltr">WhatsApp ${WA_SHOW}</a></p><p style="margin-top:8px">✡ ${L.kosher}</p></div>`;
  $('#floatWa').href=waLink(L.waMsg);$('#floatWa').innerHTML=WA_ICON;
- drawTiles($('#heroTiles'));drawTiles($('#sideTiles'));
+ drawTiles($('#heroTiles'));drawTiles($('#sideTiles'));syncVid();
  const f=$('#bf');if(f)f.addEventListener('submit',submitBooking);
 }
 function readForm(){B.name=$('#bName').value.trim();B.phone=$('#bPhone').value.trim();B.email=$('#bEmail').value.trim();B.notes=$('#bNotes').value.trim()}
@@ -467,7 +566,7 @@ window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{drawTiles($('#heroTiles'));drawTiles($('#sideTiles'))},150)});
 loadLive().then(()=>{render();if(!MENU)fetch('menu.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{MENU=d;if(route()==='menu')render()}).catch(()=>{MENU_ERR=true;if(route()==='menu')render()})});
 setInterval(()=>{if(route()==='reservar'&&!B.done)loadLive().then(()=>{if(!$('#bf'))render()})},60000);
-render();
+initVid();render();
 })();
 </script>
 </body></html>
