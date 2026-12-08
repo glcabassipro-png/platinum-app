@@ -353,7 +353,7 @@ async function handle(req, res) {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-  if (p === '/healthz') return send(res, 200, 'ok v27');
+  if (p === '/healthz') return send(res, 200, 'ok v28');
 
   /* public API */
   if (p === '/api/public/site' && m === 'GET') {
@@ -595,6 +595,11 @@ async function handle(req, res) {
 
 http.createServer((req, res) => {
   handle(req, res).catch(e => { if (!res.headersSent) send(res, e.code && e.code < 600 ? e.code : 500, { error: e.code ? e.message : 'server' }); if (!e.code) console.error(e); });
+/* Corrección de textos del menú guardado (pedido del cliente 08/12: « Entradas » en hebreo = מָנוֹת רִאשׁוֹנוֹת, como en el sitio anterior) */
+try { const md = getDoc('meta', 'menu'); const mv = md && md.v; let ch = false;
+  if (Array.isArray(mv)) for (const t of mv) for (const c of (t.cats || [])) if (c.name && c.name.es === 'Entradas' && c.name.he !== 'מָנוֹת רִאשׁוֹנוֹת') { c.name.he = 'מָנוֹת רִאשׁוֹנוֹת'; ch = true; }
+  if (ch) putDoc('meta', 'menu', Object.assign({}, md, { v: mv }));
+} catch (e) { console.log('menu fix', e.message); }
 }).listen(PORT, () => {
   console.log('Platinum listening on', PORT);
   if (!db.prepare('SELECT 1 FROM accounts LIMIT 1').get()) console.log('Primera cuenta: /invitacion?token=' + SETUP_TOKEN);
