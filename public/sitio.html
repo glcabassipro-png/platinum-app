@@ -2,7 +2,7 @@
 <title>Platinum Kosher Website</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Average&family=Lato:ital,wght@0,400;0,700;1,500&family=Noto+Sans+JP:wght@300&family=Heebo:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Average&family=Italiana&family=Lato:ital,wght@0,400;0,700;1,500&family=Noto+Sans+JP:wght@300&family=Heebo:wght@400;500;700&display=swap">
 <style>
 /* Layout: black header + tiled hero (the dining room's star floor tiles), stacked sections, booking as a 4-step card. Single dark look, like the current site. */
 :root{
@@ -354,6 +354,39 @@ nav.main a[aria-current="page"]{opacity:1;font-weight:700;box-shadow:inset 0 -2p
 .catband,.catband[id]{top:var(--hh,72px)!important}
 .mcat{scroll-margin-top:256px}
 @media (max-width:820px){.mcat{scroll-margin-top:266px}}
+/* v35 — en-tête « smooth » (Gabriel 08/12) : police du logo (Italiana) pour le menu du haut, les langues et Food/Drinks/Shabbat ;
+   une seule composition gauche-droite sur les deux rangées : logo | menu + langues, puis sélecteur | icônes, mêmes bords (.wrap). */
+:root{--f-nav:"Italiana","Average",Georgia,serif}
+nav.main a{font-family:var(--f-nav);font-size:18px;font-weight:400;letter-spacing:.05em;opacity:.8}
+nav.main a[aria-current="page"]{font-weight:400;opacity:1}
+.langs button{font-family:var(--f-nav);font-size:16px;font-weight:400;letter-spacing:.04em}
+.langs button[lang="he"]{font-family:var(--f-he);font-size:14px}
+.mseg button{font-family:var(--f-nav);font-size:17px;font-weight:400;letter-spacing:.05em;padding:0 20px}
+.cb-row{display:flex;align-items:center;gap:40px;padding-block:14px}
+.cb-row .mseg{margin:0;flex:none;max-width:none}
+.cb-row .cat-nav{flex:1;min-width:0;padding-block:0;justify-content:space-between;gap:6px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+.cb-row .cat-nav a{width:auto;min-width:76px;max-width:104px}
+.cb-row .cat-nav i{width:50px;height:50px}
+.cb-row .cat-nav img,.cb-row .cat-nav svg{width:28px;height:28px}
+@media (max-width:820px){
+  .bar{padding-block:12px 4px;row-gap:10px}
+  nav.main{margin-inline:-10px;width:calc(100% + 20px);justify-content:space-between}
+  nav.main a{font-size:17px;padding:0 10px;height:40px;line-height:40px}
+  .langs{height:34px}
+  .langs button{font-size:15px;padding:0 10px}
+  .cb-row{flex-direction:column;align-items:stretch;gap:14px;padding-block:14px 12px}
+  .cb-row .mseg{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+  .cb-row .mseg button{padding:0;font-size:16px}
+  .cb-row .cat-nav{justify-content:flex-start;gap:2px;margin-inline:-16px;padding-inline:16px;-webkit-mask-image:none;mask-image:none}
+  .cb-row .cat-nav a{min-width:74px;max-width:74px}
+  .cb-row .cat-nav i{width:48px;height:48px}
+  .mcat{scroll-margin-top:286px}
+}
+.cb-row{align-items:flex-start}
+.cb-row .mseg{margin-top:7px}
+.cb-row .cat-nav{-webkit-mask-image:none;mask-image:none}
+@media (max-width:820px){.cb-row .mseg{margin-top:0}}
+@media (min-width:821px){.cb-row .cat-nav.dense{gap:2px}.cb-row .cat-nav.dense a{min-width:60px;max-width:66px}.cb-row .cat-nav.dense i{width:44px;height:44px}.cb-row .cat-nav.dense img,.cb-row .cat-nav.dense svg{width:25px;height:25px}.cb-row .cat-nav.dense a span{font-size:12px}.cb-row .cat-nav.dense~*{}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 
@@ -625,7 +658,7 @@ function initVid(){const slot=$('#vslot');if(!slot||!('IntersectionObserver' in 
  $('#vsound').addEventListener('click',()=>{const v=$('#mainVid');v.muted=!v.muted;if(!v.muted&&v.paused)v.play().catch(()=>{});syncVid()});
  $('#vclose').addEventListener('click',()=>{pipClosed=true;syncVid()});}
 function catBand(){if(!MENU||route()!=='menu')return '';const m=MENU.find(x=>x.id===menuTab)||MENU[0];const L=t();
- return `<div class="mseg" role="tablist" aria-label="${L.menuTitle}">${Object.entries(L.menuTabs).map(([k,v])=>`<button role="tab" data-act="mtab" data-v="${k}" aria-selected="${menuTab===k}">${v}</button>`).join('')}</div>${m.cats.length<2?'<div class="mseg-pad"></div>':''}<nav class="cat-nav wrap" ${m.cats.length<2?'hidden':''} aria-label="${L.menuTitle}">${m.cats.map((c,i)=>`<a href="#menu" data-act="jump" data-v="c${i}"><i>${catIconHtml(m,c)}</i><span>${esc(c.name[lang])}</span></a>`).join('')}</nav>`}
+ return `<div class="wrap cb-row"><div class="mseg" role="tablist" aria-label="${L.menuTitle}">${Object.entries(L.menuTabs).map(([k,v])=>`<button role="tab" data-act="mtab" data-v="${k}" aria-selected="${menuTab===k}">${v}</button>`).join('')}</div><nav class="cat-nav${m.cats.length>9?' dense':''}" ${m.cats.length<2?'hidden':''} aria-label="${L.menuTitle}">${m.cats.map((c,i)=>`<a href="#menu" data-act="jump" data-v="c${i}"><i>${catIconHtml(m,c)}</i><span>${esc(c.name[lang])}</span></a>`).join('')}</nav></div>`}
 let pendingJump=null;
 function setHH(){const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')}
 window.addEventListener('resize',setHH);
