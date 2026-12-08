@@ -258,7 +258,8 @@ html,body{margin:0;padding:0}
 .catband .cat-nav img{width:34px;height:34px}
 .catband .cat-nav a{gap:9px;min-width:96px}
 .catband .cat-nav a span{font-size:13px}
-section.menu-top{padding-block:36px 22px}
+section.menu-top{padding-block:36px 10px}
+section.menu-top+section .wrap>.mcat:first-child{margin-top:4px}
 .items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:1120px;margin:16px auto 0;grid-auto-flow:row dense}
 .item{display:flex;align-items:stretch;gap:20px;padding:22px 22px 20px;min-height:170px}
 .item .txt{display:flex;flex-direction:column;flex:1;min-width:0}
@@ -291,6 +292,7 @@ section.menu-top{padding-block:36px 22px}
   <nav class="main" id="nav"></nav>
   <div class="langs" role="group" aria-label="Language" id="langs"></div>
 </div></header>
+<div class="catband" id="catTop" hidden></div>
 <div class="vtop" id="vtop" hidden><div class="vslot" id="vslot"><div class="vbox"><video id="mainVid" src="media/restaurante.mp4" poster="media/restaurante.jpg" autoplay muted loop playsinline preload="metadata"></video><button class="vsound" id="vsound" type="button"></button><button class="vclose" id="vclose" type="button" aria-label="Cerrar">×</button></div></div></div>
 <main id="page"></main>
 <footer><div class="wrap cols" id="foot"></div></footer>
@@ -481,8 +483,7 @@ function menu(){
   <div class="tabs" role="group" aria-label="${L.menuTitle}">${Object.entries(L.menuTabs).map(([k,v])=>`<button data-act="mtab" data-v="${k}" aria-pressed="${menuTab===k}">${v}</button>`).join('')}</div></div></section>`;
  if(!MENU)return head+`<section><div class="wrap muted">${MENU_ERR?L.loadErr:L.loading}</div></section>`;
  const m=MENU.find(x=>x.id===menuTab)||MENU[0];
- return head+`<div class="catband"><nav class="cat-nav wrap" aria-label="${L.menuTitle}">${m.cats.map((c,i)=>`<a href="#menu" data-act="jump" data-v="c${i}"><i><img src="img/site/cat/${catIcon(m,c)}.png" alt=""></i><span>${esc(c.name[lang])}</span></a>`).join('')}</nav></div>
- <section style="padding-top:12px"><div class="wrap">
+ return head+` <section style="padding-top:12px"><div class="wrap">
   ${m.cats.map((c,i)=>`<div class="mcat" id="c${i}"><h2>${esc(c.name[lang])}</h2>${c.note[lang]?`<div class="note">${esc(c.note[lang])}</div>`:''}
    <div class="items">${c.items.filter(it=>it.on!==false).map(it=>`<div class="item"><div class="txt"><b>${esc(it.n[lang])}</b>${it.d[lang]?`<small>${esc(it.d[lang])}</small>`:''}${it.tag?`<span class="tag">${esc(it.tag)}</span>`:''}<span class="price" dir="ltr">$${it.p??''}</span></div>${it.img?`<img class="pic" src="${it.img}" alt="" loading="lazy">`:''}</div>${dishVid(it)}`).join('')}</div></div>`).join('')}
   ${(m.foot[lang]||[]).map(f=>`<p class="foot-note">${esc(f)}</p>`).join('')}
@@ -549,6 +550,9 @@ function initVid(){const slot=$('#vslot');if(!slot||!('IntersectionObserver' in 
  new IntersectionObserver(es=>{for(const e of es){vidIn=e.isIntersecting;if(vidIn)pipClosed=false;syncVid()}},{threshold:0.2}).observe(slot);
  $('#vsound').addEventListener('click',()=>{const v=$('#mainVid');v.muted=!v.muted;if(!v.muted&&v.paused)v.play().catch(()=>{});syncVid()});
  $('#vclose').addEventListener('click',()=>{pipClosed=true;syncVid()});}
+function catBand(){if(!MENU)return '';const m=MENU.find(x=>x.id===menuTab)||MENU[0];const L=t();
+ return `<nav class="cat-nav wrap" aria-label="${L.menuTitle}">${m.cats.map((c,i)=>`<a href="#menu" data-act="jump" data-v="c${i}"><i><img src="img/site/cat/${catIcon(m,c)}.png" alt=""></i><span>${esc(c.name[lang])}</span></a>`).join('')}</nav>`}
+let pendingJump=null;
 function render(){
  const L=t();
  document.documentElement.lang=lang;document.documentElement.dir=lang==='he'?'rtl':'ltr';
@@ -562,6 +566,7 @@ function render(){
   <div><h3>${L.footFollow}</h3><p><a href="${IG}" target="_blank" rel="noopener">Instagram @platinum_kosher</a></p><p><a href="${waLink(L.waMsg)}" target="_blank" rel="noopener" dir="ltr">WhatsApp ${WA_SHOW}</a></p><p style="margin-top:8px">✡ ${L.kosher}</p></div>`;
  $('#floatWa').href=waLink(L.waMsg);$('#floatWa').innerHTML=WA_ICON;
  drawTiles($('#heroTiles'));drawTiles($('#sideTiles'));syncVid();
+ const cb=$('#catTop');if(cb){const h=catBand();cb.innerHTML=h;cb.hidden=!h}
  const f=$('#bf');if(f)f.addEventListener('submit',submitBooking);
 }
 function readForm(){B.name=$('#bName').value.trim();B.phone=$('#bPhone').value.trim();B.email=$('#bEmail').value.trim();B.notes=$('#bNotes').value.trim()}
@@ -583,7 +588,7 @@ document.addEventListener('click',e=>{
  const a=b.dataset.act,v=b.dataset.v;
  if(a==='lang'){if($('#bf'))readForm();setLang(v);return}
  if(a==='mtab'){menuTab=v;render();return}
- if(a==='jump'){e.preventDefault();const el=document.getElementById(v);if(el)el.scrollIntoView({behavior:'smooth'});return}
+ if(a==='jump'){e.preventDefault();const el=document.getElementById(v);if(el&&route()==='menu')el.scrollIntoView({behavior:'smooth'});else{pendingJump=v;location.hash='menu'}return}
  if(a==='size'){B.size=SIZES[+v];B.kids=Math.min(B.kids||0,B.size[1]);if(B.zone&&!tablesFor(B.size,B.zone).length)B.zone=null;B.day=null;B.time=null}
  if(a==='kb'){const [k,d]=v.split(':');B[k]=Math.max(0,Math.min(k==='kids'?B.size[1]:6,(B[k]||0)+(+d)))}
  if(a==='zone'){B.zone=v;B.day=null;B.time=null}
@@ -595,9 +600,9 @@ document.addEventListener('click',e=>{
  if(a==='again'){Object.assign(B,{step:1,kids:0,babies:0,size:null,zone:null,day:null,time:null,name:'',phone:'',email:'',notes:'',err:'',done:false})}
  render();
 });
-window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0);if(pendingJump){const id=pendingJump;pendingJump=null;setTimeout(()=>{const el=document.getElementById(id);if(el)el.scrollIntoView()},60)}});
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{drawTiles($('#heroTiles'));drawTiles($('#sideTiles'))},150)});
-loadLive().then(()=>{render();if(!MENU)fetch('menu.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{MENU=d;if(route()==='menu')render()}).catch(()=>{MENU_ERR=true;if(route()==='menu')render()})});
+loadLive().then(()=>{render();if(!MENU)fetch('menu.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{MENU=d;render()}).catch(()=>{MENU_ERR=true;if(route()==='menu')render()})});
 setInterval(()=>{if(route()==='reservar'&&!B.done)loadLive().then(()=>{if(!$('#bf'))render()})},60000);
 initVid();render();
 })();
