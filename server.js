@@ -245,10 +245,19 @@ const jidDigits = j => String(j || '').split('@')[0].split(':')[0];
 async function waSend(to, text) { const r = await gowa('POST', '/send/message', { phone: to.includes('@') ? to : to + '@s.whatsapp.net', message: text }); if (!r.ok) WA_STATE.at = 0; return r; }
 function waLog(entry) { const l = kvGet('waLog') || []; l.unshift({ at: Date.now(), ...entry }); kvSet('waLog', l.slice(0, 300)); }
 function waSentToday() { const d0 = todayISO(0); return (kvGet('waLog') || []).filter(x => x.ok && x.auto && new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(x.at)) >= d0).length; }
+// Langue de la date {fecha} = langue du modèle (demande client 08/12 : modèle en anglais → « Saturday, December 5 »).
+// a.lang force la langue ; sinon : hébreu si lettres hébraïques, espagnol si mots espagnols courants, anglais par défaut.
+function tplLoc(a) {
+  const l = a && a.lang; if (l === 'es') return 'es-MX'; if (l === 'he') return 'he-IL'; if (l === 'en') return 'en-US';
+  const t = String((a && a.text) || '');
+  if (/[\u0590-\u05FF]/.test(t)) return 'he-IL';
+  if (/\b(hola|tu|su|mesa|personas|reservad[ao]|reservación|gracias|te esperamos|las|el|para|está|mañana)\b/i.test(t.replace(/\{\w+\}/g, ''))) return 'es-MX';
+  return 'en-US';
+}
 function waText(autoId, r, c) {
   const a = getDoc('automations', autoId); if (!a || a.on === false) return null; const R = restaurant(); const st = (getDoc('meta', 'settings') || {}).v || {};
   const [y, mo, d] = r.date.split('-').map(Number);
-  const v = { nombre: c.first && c.first !== 'Sin nombre' ? c.first : '', apellido: c.last || '', fecha: new Date(Date.UTC(y, mo - 1, d, 12)).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), hora: r.time, personas: String(r.covers), restaurante: R.name, link_resena: st.review || '', link_reserva: st.booking || '' };
+  const v = { nombre: c.first && c.first !== 'Sin nombre' ? c.first : '', apellido: c.last || '', fecha: new Date(Date.UTC(y, mo - 1, d, 12)).toLocaleDateString(tplLoc(a), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), hora: r.time, personas: String(r.covers), restaurante: R.name, link_resena: st.review || '', link_reserva: st.booking || '' };
   return String(a.text || '').replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m).replace(/ ,/g, ',');
 }
 const WAQ = []; let waBusy = false;
@@ -353,7 +362,7 @@ async function handle(req, res) {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-  if (p === '/healthz') return send(res, 200, 'ok v40');
+  if (p === '/healthz') return send(res, 200, 'ok v41');
 
   /* public API */
   if (p === '/api/public/site' && m === 'GET') {

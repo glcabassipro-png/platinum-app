@@ -810,8 +810,9 @@ VIEWS.reservaciones=()=>{
 /* ---------- WhatsApp «un toque»: el mensaje se abre listo en WhatsApp, el equipo solo toca Enviar.
    (El envío automático necesita la API oficial de WhatsApp Business: todavía no conectada.) ---------- */
 function waNum(c){const raw=String(c.phone||'').trim();let d=raw.replace(/\D/g,'');if(!d)return '';if(!raw.startsWith('+')&&d.length===10)d='52'+d;return d.length>=11?d:''}
+function tplLoc(a){const l=a&&a.lang;if(l==='es')return 'es-MX';if(l==='he')return 'he-IL';if(l==='en')return 'en-US';const t=String((a&&a.text)||'');if(/[\u0590-\u05FF]/.test(t))return 'he-IL';if(/\b(hola|tu|su|mesa|personas|reservad[ao]|reservación|gracias|te esperamos|las|el|para|está|mañana)\b/i.test(t.replace(/\{\w+\}/g,'')))return 'es-MX';return 'en-US'}
 function waMsgFor(r){const c=C(r.contactId),a=S.automations.find(x=>x.id===(r.day===0?'a2':'a1'))||{};const iso=dayToISO(r.day);
- const v={nombre:c.first&&c.first!=='Sin nombre'?c.first:'',apellido:c.last||'',fecha:new Date(iso+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}),hora:r.time,personas:String(r.covers),restaurante:S.settings.name,link_resena:S.settings.review,link_reserva:S.settings.booking};
+ const v={nombre:c.first&&c.first!=='Sin nombre'?c.first:'',apellido:c.last||'',fecha:new Date(iso+'T12:00:00').toLocaleDateString(tplLoc(a),{weekday:'long',day:'numeric',month:'long'}),hora:r.time,personas:String(r.covers),restaurante:S.settings.name,link_resena:S.settings.review,link_reserva:S.settings.booking};
  return String(a.text||'').replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m).replace(/ ,/g,',')}
 function waBtn(r){if(r.day<0)return r.wa&&r.wa!=='—'?waPill(r.wa):'<span class="muted">—</span>';const n=waNum(C(r.contactId));if(!n)return '<span class="small muted">sin teléfono</span>';
  return `<a class="btn sm" href="https://wa.me/${n}?text=${encodeURIComponent(waMsgFor(r))}" target="_blank" rel="noopener" data-wa-sent="${r.id}" title="Abre WhatsApp con el mensaje listo">${I.wa} ${r.day===0?'Recordatorio':'Confirmación'}</a>${r.wa==='enviado'?' <span class="pill p-free">Enviado</span>':''}`}
@@ -903,7 +904,7 @@ VIEWS.recordatorios=()=>{
 };
 const VARS=[['nombre','Nombre'],['apellido','Apellido'],['fecha','Fecha'],['hora','Hora'],['personas','Nº de personas'],['restaurante','Restaurante'],['link_resena','Link de reseña Google'],['link_reserva','Link para reservar']];
 const WHENS=['En cuanto se crea la reservación','El día anterior, a las 18 h','El mismo día, 3 h antes','2 h antes, si el cliente no respondió el WhatsApp','Al día siguiente de la visita, a las 11 h','Al día siguiente de un no-show','7 días antes del cumpleaños','60 días sin visita'];
-function fillVars(t){const ex={nombre:'Sofía',apellido:'Hernández',fecha:'sábado 28 de noviembre',hora:'20:30',personas:'4',restaurante:S.settings.name,link_resena:S.settings.review,link_reserva:S.settings.booking};
+function fillVars(t){const ex={nombre:'Sofía',apellido:'Hernández',fecha:new Date('2026-11-28T12:00:00').toLocaleDateString(tplLoc({text:t}),{weekday:'long',day:'numeric',month:'long'}),hora:'20:30',personas:'4',restaurante:S.settings.name,link_resena:S.settings.review,link_reserva:S.settings.booking};
  return esc(t).replace(/\{(\w+)\}/g,(m,k)=>ex[k]!=null?`<span class="var">${esc(ex[k])}</span>`:m)}
 function editorHtml(a){
  return `<div class="card"><div class="row"><button class="btn ghost sm" data-action="close-auto">← Volver</button><span class="chan ${a.channel}">${I[a.channel==='wa'?'wa':'call']}</span><h2 style="margin:0">${esc(a.name)}</h2></div>
