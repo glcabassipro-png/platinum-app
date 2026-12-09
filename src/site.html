@@ -361,6 +361,11 @@ nav.main a[aria-current="page"]{font-weight:400;opacity:1}
 .langs button{font-family:var(--f-nav);font-size:16px;font-weight:400;letter-spacing:.04em}
 .langs button[lang="he"]{font-family:var(--f-he);font-size:14px}
 .mseg button{font-family:var(--f-nav);font-size:17px;font-weight:400;letter-spacing:.05em;padding:0 20px}
+/* v36 — Gabriel 08/12 : Italiana n'existe qu'en 400, trop fine → épaissie par un contour de la couleur du texte, opacité pleine. */
+nav.main a,.langs button:not([lang="he"]),.mseg button{-webkit-text-stroke:.7px currentColor;paint-order:stroke fill;text-rendering:geometricPrecision}
+nav.main a{opacity:.92;font-size:19px}
+.mseg button{font-size:18px}
+.langs button:not([lang="he"]){font-size:17px}
 .cb-row{display:flex;align-items:center;gap:40px;padding-block:14px}
 .cb-row .mseg{margin:0;flex:none;max-width:none}
 .cb-row .cat-nav{flex:1;min-width:0;padding-block:0;justify-content:space-between;gap:6px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
